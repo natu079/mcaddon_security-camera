@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.10",
+  "format_version": "1.21.60",
   "minecraft:block": {
     "description": {
       "identifier": "security_camera:camera_black",
@@ -36,7 +36,20 @@
         "explosion_resistance": 6
       },
       "minecraft:map_color": "#2b3036",
-      "security_camera:interactive": {}
+      "security_camera:interactive": {},
+      "minecraft:item_visual": {
+        "geometry": "geometry.security_camera_item",
+        "material_instances": {
+          "*": {
+            "texture": "security_camera_black_body",
+            "render_method": "opaque"
+          },
+          "south": {
+            "texture": "security_camera_black_lens",
+            "render_method": "opaque"
+          }
+        }
+      }
     },
     "permutations": [
       {

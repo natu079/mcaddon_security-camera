@@ -342,7 +342,8 @@ function enterCamera(player: Player, camera: CameraInfo): void {
   if (camera.nightVision) applyNightVision(player);
 
   player.onScreenDisplay.setActionBar(
-    `${PREFIX} 監視中: ${cameraName(camera)}（${facingLabel(camera.facing)}向き）`
+    `${PREFIX} 監視中: ${cameraName(camera)}（${facingLabel(camera.facing)}向き）` +
+      ` / モニターで操作`
   );
 }
 
