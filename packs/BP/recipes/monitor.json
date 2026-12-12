@@ -1,0 +1,37 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "security_camera:monitor"
+    },
+    "tags": ["crafting_table"],
+    "unlock": [
+      {
+        "item": "security_camera:camera"
+      }
+    ],
+    "pattern": [
+      "GGG",
+      "GRG",
+      "ICI"
+    ],
+    "key": {
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "G": {
+        "item": "minecraft:glass"
+      },
+      "R": {
+        "item": "minecraft:redstone"
+      },
+      "C": {
+        "item": "minecraft:copper_ingot"
+      }
+    },
+    "result": {
+      "item": "security_camera:monitor",
+      "count": 1
+    }
+  }
+}

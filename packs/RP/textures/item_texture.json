@@ -1,0 +1,9 @@
+{
+  "resource_pack_name": "security-camera",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "security_camera_monitor": {
+      "textures": "textures/items/security_camera_monitor"
+    }
+  }
+}
