@@ -9,7 +9,12 @@ import {
   world,
 } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
-import type { Block, Vector2, Vector3 } from "@minecraft/server";
+import type {
+  Block,
+  EntityInventoryComponent,
+  Vector2,
+  Vector3,
+} from "@minecraft/server";
 
 const CAMERA_BLACK = "security_camera:camera_black";
 const CAMERA_WHITE = "security_camera:camera_white";
@@ -123,6 +128,13 @@ function facingLabel(facing: Facing): string {
     case "down":
       return "下";
   }
+}
+
+function getHeldItemType(player: Player): string | undefined {
+  const inventory = player.getComponent(
+    "minecraft:inventory"
+  ) as EntityInventoryComponent | undefined;
+  return inventory?.container?.getItem(player.selectedSlotIndex)?.typeId;
 }
 
 function cameraName(camera: CameraInfo): string {
@@ -644,7 +656,7 @@ system.beforeEvents.startup.subscribe(
           if (!player) return;
 
           system.run(() => {
-            if (player.isSneaking) {
+            if (getHeldItemType(player) === MONITOR_ITEM) {
               showCameraSettings(player, event.block);
             } else {
               cycleCameraFacing(player, event.block);
