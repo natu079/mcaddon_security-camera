@@ -1,0 +1,58 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "security-camera BP",
+    "description": "security-camera behavior pack",
+    "uuid": "1f847e55-7e5c-41e7-8c0e-45bb245d825c",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "7c16eb1e-f4a4-40b9-9186-fa26da4d2a29",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "2d405057-9241-40f2-b90b-1bbbc13b14af",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.12.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.4.0"
+    },
+    {
+      "uuid": "e5eae03d-1a9d-4a20-a00d-592027e3bc4e",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}

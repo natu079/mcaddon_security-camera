@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "security-camera RP",
+    "description": "security-camera resource pack",
+    "uuid": "e5eae03d-1a9d-4a20-a00d-592027e3bc4e",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "be8ad844-5665-486b-b0a7-f59924018e0a",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}
