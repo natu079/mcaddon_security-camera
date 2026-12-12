@@ -11,7 +11,9 @@ import {
 import { ActionFormData } from "@minecraft/server-ui";
 import type { Block, Vector2, Vector3 } from "@minecraft/server";
 
-const CAMERA_BLOCK = "security_camera:camera";
+const CAMERA_BLACK = "security_camera:camera_black";
+const CAMERA_WHITE = "security_camera:camera_white";
+const CAMERA_BLOCKS = new Set([CAMERA_BLACK, CAMERA_WHITE]);
 const MONITOR_ITEM = "security_camera:monitor";
 const STORAGE_KEY = "security_camera:cameras";
 const PREFIX = "§b[防犯カメラ]§r";
@@ -116,10 +118,14 @@ function facingLabel(facing: Facing): string {
   }
 }
 
+function isCameraBlock(typeId: string): boolean {
+  return CAMERA_BLOCKS.has(typeId);
+}
+
 function setBlockFacing(block: Block, facing: Facing): void {
   try {
     block.setPermutation(
-      BlockPermutation.resolve(CAMERA_BLOCK, {
+      BlockPermutation.resolve(block.typeId, {
         "security_camera:facing": facing,
       })
     );
@@ -346,7 +352,7 @@ world.afterEvents.worldLoad.subscribe(() => {
           y: camera.y,
           z: camera.z,
         });
-        if (block?.typeId === CAMERA_BLOCK) {
+        if (block && isCameraBlock(block.typeId)) {
           setBlockFacing(block, camera.facing);
         }
       } catch {
@@ -359,7 +365,7 @@ world.afterEvents.worldLoad.subscribe(() => {
 });
 
 world.afterEvents.playerPlaceBlock.subscribe((event) => {
-  if (event.block.typeId !== CAMERA_BLOCK) return;
+  if (!isCameraBlock(event.block.typeId)) return;
 
   const facing = facingFromRotation(event.player.getRotation());
   setBlockFacing(event.block, facing);
@@ -367,7 +373,7 @@ world.afterEvents.playerPlaceBlock.subscribe((event) => {
 });
 
 world.afterEvents.playerBreakBlock.subscribe((event) => {
-  if (event.brokenBlockPermutation.type.id !== CAMERA_BLOCK) return;
+  if (!isCameraBlock(event.brokenBlockPermutation.type.id)) return;
   removeCamera(
     cameraKey(
       normalizeDimension(event.block.dimension.id),
@@ -482,7 +488,7 @@ system.beforeEvents.startup.subscribe(
           y: Math.floor(point.y),
           z: Math.floor(point.z),
         });
-        if (!block || block.typeId !== CAMERA_BLOCK) {
+        if (!block || !isCameraBlock(block.typeId)) {
           return {
             status: CustomCommandStatus.Failure,
             message: "その位置に防犯カメラがありません",
@@ -490,8 +496,23 @@ system.beforeEvents.startup.subscribe(
         }
 
         const facing = facingFromRotation(player.getRotation());
-        setBlockFacing(block, facing);
-        addCamera(block, facing, player);
+        const dimensionId = normalizeDimension(player.dimension.id);
+        const { x, y, z } = block.location;
+
+        system.run(() => {
+          try {
+            const target = world
+              .getDimension(dimensionId)
+              .getBlock({ x, y, z });
+            if (target && isCameraBlock(target.typeId)) {
+              setBlockFacing(target, facing);
+              addCamera(target, facing, player);
+            }
+          } catch {
+            // ignore
+          }
+        });
+
         return { status: CustomCommandStatus.Success };
       }
     );
@@ -517,7 +538,7 @@ system.beforeEvents.startup.subscribe(
           y: Math.floor(point.y),
           z: Math.floor(point.z),
         });
-        if (!block || block.typeId !== CAMERA_BLOCK) {
+        if (!block || !isCameraBlock(block.typeId)) {
           return {
             status: CustomCommandStatus.Failure,
             message: "その位置に防犯カメラがありません",
@@ -532,8 +553,23 @@ system.beforeEvents.startup.subscribe(
           x: Number(pitch),
           y: Number(yaw),
         });
-        setBlockFacing(block, facing);
-        addCamera(block, facing, player);
+        const dimensionId = normalizeDimension(dimension.id);
+        const { x, y, z } = block.location;
+
+        system.run(() => {
+          try {
+            const target = world
+              .getDimension(dimensionId)
+              .getBlock({ x, y, z });
+            if (target && isCameraBlock(target.typeId)) {
+              setBlockFacing(target, facing);
+              addCamera(target, facing, player);
+            }
+          } catch {
+            // ignore
+          }
+        });
+
         return { status: CustomCommandStatus.Success };
       }
     );

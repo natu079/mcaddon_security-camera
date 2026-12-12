@@ -1,2 +1,3 @@
-tile.security_camera:camera.name=防犯カメラ
 item.security_camera.monitor=監視モニター
+tile.security_camera:camera_black.name=黒防犯カメラ
+tile.security_camera:camera_white.name=白防犯カメラ

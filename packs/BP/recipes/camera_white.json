@@ -2,20 +2,25 @@
   "format_version": "1.20.10",
   "minecraft:recipe_shaped": {
     "description": {
-      "identifier": "security_camera:camera"
+      "identifier": "security_camera:camera_white"
     },
-    "tags": ["crafting_table"],
+    "tags": [
+      "crafting_table"
+    ],
     "unlock": [
       {
         "item": "minecraft:glass"
       }
     ],
     "pattern": [
-      "IGI",
+      "DGI",
       "GRG",
       "ICI"
     ],
     "key": {
+      "D": {
+        "item": "minecraft:white_dye"
+      },
       "I": {
         "item": "minecraft:iron_ingot"
       },
@@ -30,7 +35,7 @@
       }
     },
     "result": {
-      "item": "security_camera:camera",
+      "item": "security_camera:camera_white",
       "count": 1
     }
   }

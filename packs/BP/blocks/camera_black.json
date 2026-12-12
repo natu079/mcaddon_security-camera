@@ -2,7 +2,7 @@
   "format_version": "1.21.10",
   "minecraft:block": {
     "description": {
-      "identifier": "security_camera:camera",
+      "identifier": "security_camera:camera_black",
       "menu_category": {
         "category": "items"
       },
@@ -21,11 +21,11 @@
       "minecraft:geometry": "minecraft:geometry.full_block",
       "minecraft:material_instances": {
         "*": {
-          "texture": "security_camera_body",
+          "texture": "security_camera_black_body",
           "render_method": "opaque"
         },
         "north": {
-          "texture": "security_camera_lens",
+          "texture": "security_camera_black_lens",
           "render_method": "opaque"
         }
       },
@@ -44,11 +44,11 @@
         "components": {
           "minecraft:material_instances": {
             "*": {
-              "texture": "security_camera_body",
+              "texture": "security_camera_black_body",
               "render_method": "opaque"
             },
             "north": {
-              "texture": "security_camera_lens",
+              "texture": "security_camera_black_lens",
               "render_method": "opaque"
             }
           }
@@ -59,11 +59,11 @@
         "components": {
           "minecraft:material_instances": {
             "*": {
-              "texture": "security_camera_body",
+              "texture": "security_camera_black_body",
               "render_method": "opaque"
             },
             "south": {
-              "texture": "security_camera_lens",
+              "texture": "security_camera_black_lens",
               "render_method": "opaque"
             }
           }
@@ -74,11 +74,11 @@
         "components": {
           "minecraft:material_instances": {
             "*": {
-              "texture": "security_camera_body",
+              "texture": "security_camera_black_body",
               "render_method": "opaque"
             },
             "east": {
-              "texture": "security_camera_lens",
+              "texture": "security_camera_black_lens",
               "render_method": "opaque"
             }
           }
@@ -89,11 +89,11 @@
         "components": {
           "minecraft:material_instances": {
             "*": {
-              "texture": "security_camera_body",
+              "texture": "security_camera_black_body",
               "render_method": "opaque"
             },
             "west": {
-              "texture": "security_camera_lens",
+              "texture": "security_camera_black_lens",
               "render_method": "opaque"
             }
           }
@@ -104,11 +104,11 @@
         "components": {
           "minecraft:material_instances": {
             "*": {
-              "texture": "security_camera_body",
+              "texture": "security_camera_black_body",
               "render_method": "opaque"
             },
             "up": {
-              "texture": "security_camera_lens",
+              "texture": "security_camera_black_lens",
               "render_method": "opaque"
             }
           }
@@ -119,11 +119,11 @@
         "components": {
           "minecraft:material_instances": {
             "*": {
-              "texture": "security_camera_body",
+              "texture": "security_camera_black_body",
               "render_method": "opaque"
             },
             "down": {
-              "texture": "security_camera_lens",
+              "texture": "security_camera_black_lens",
               "render_method": "opaque"
             }
           }

@@ -4,10 +4,12 @@
     "description": {
       "identifier": "security_camera:monitor"
     },
-    "tags": ["crafting_table"],
+    "tags": [
+      "crafting_table"
+    ],
     "unlock": [
       {
-        "item": "security_camera:camera"
+        "item": "minecraft:glass"
       }
     ],
     "pattern": [

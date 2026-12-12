@@ -1,2 +1,3 @@
-tile.security_camera:camera.name=Security Camera
 item.security_camera.monitor=Monitor Tablet
+tile.security_camera:camera_black.name=Black Security Camera
+tile.security_camera:camera_white.name=White Security Camera

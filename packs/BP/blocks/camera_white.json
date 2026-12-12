@@ -1,0 +1,134 @@
+{
+  "format_version": "1.21.10",
+  "minecraft:block": {
+    "description": {
+      "identifier": "security_camera:camera_white",
+      "menu_category": {
+        "category": "items"
+      },
+      "states": {
+        "security_camera:facing": [
+          "north",
+          "south",
+          "east",
+          "west",
+          "up",
+          "down"
+        ]
+      }
+    },
+    "components": {
+      "minecraft:geometry": "minecraft:geometry.full_block",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "security_camera_white_body",
+          "render_method": "opaque"
+        },
+        "north": {
+          "texture": "security_camera_white_lens",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 1
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 6
+      },
+      "minecraft:map_color": "#2b3036",
+      "security_camera:interactive": {}
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('security_camera:facing') == 'north'",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "security_camera_white_body",
+              "render_method": "opaque"
+            },
+            "north": {
+              "texture": "security_camera_white_lens",
+              "render_method": "opaque"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('security_camera:facing') == 'south'",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "security_camera_white_body",
+              "render_method": "opaque"
+            },
+            "south": {
+              "texture": "security_camera_white_lens",
+              "render_method": "opaque"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('security_camera:facing') == 'east'",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "security_camera_white_body",
+              "render_method": "opaque"
+            },
+            "east": {
+              "texture": "security_camera_white_lens",
+              "render_method": "opaque"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('security_camera:facing') == 'west'",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "security_camera_white_body",
+              "render_method": "opaque"
+            },
+            "west": {
+              "texture": "security_camera_white_lens",
+              "render_method": "opaque"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('security_camera:facing') == 'up'",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "security_camera_white_body",
+              "render_method": "opaque"
+            },
+            "up": {
+              "texture": "security_camera_white_lens",
+              "render_method": "opaque"
+            }
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('security_camera:facing') == 'down'",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "security_camera_white_body",
+              "render_method": "opaque"
+            },
+            "down": {
+              "texture": "security_camera_white_lens",
+              "render_method": "opaque"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
