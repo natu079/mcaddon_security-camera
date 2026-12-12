@@ -123,15 +123,3 @@ npm run build
 
 `dist/` に `.mcaddon` / `.mcpack` ができます。
 
-## BDS で確認
-
-```sh
-cd ..
-./stop-bds.sh
-./start-bds.sh security-camera
-```
-
-## テスト配置
-
-- 黒防犯カメラ: `(5, 103, 8)`（北向き）
-- 白防犯カメラ: `(6, 103, 8)`（南向き）
