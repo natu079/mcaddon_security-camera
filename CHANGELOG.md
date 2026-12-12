@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2.2
+
+- Night vision now renders correctly in the free camera by using a camera preset with `player_effects`
+- Night mode toggle now plays a sound
+- Hotbar restore is deferred until after the remote item use event and no longer clears original items first
+- `/security_camera:exit` now always clears a stuck camera view
+- Added `/security_camera:restore_hotbar` as a manual recovery command
+
 ## v1.2.1
 
 - If the main inventory has no room for the hotbar, monitoring now starts without hotbar replacement

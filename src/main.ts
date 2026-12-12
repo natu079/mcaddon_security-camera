@@ -36,6 +36,7 @@ const PREFIX = "§b[防犯カメラ]§r";
 const MAX_CAMERAS = 32;
 const VIEW_TIMEOUT_TICKS = 20 * 60;
 const HOTBAR_STATE_KEY = "security_camera:hotbar_state";
+const CAMERA_PRESET = "security_camera:free";
 
 const FACINGS = ["north", "east", "south", "west", "up", "down"] as const;
 type Facing = (typeof FACINGS)[number];
@@ -441,15 +442,22 @@ function restoreHotbar(player: Player): void {
   if (!container) return;
 
   try {
-    for (let slot = 0; slot < 9; slot++) {
-      container.setItem(slot, undefined);
-    }
+    let restored = 0;
 
     for (const move of snapshot.moves) {
       const item = container.getItem(move.to);
       if (!item || REMOTE_ITEMS.has(item.typeId)) continue;
       container.setItem(move.from, item);
       container.setItem(move.to, undefined);
+      restored += 1;
+    }
+
+    // 残っているリモコンだけを消す（元アイテムは消さない）
+    for (let slot = 0; slot < 9; slot++) {
+      const item = container.getItem(slot);
+      if (item && REMOTE_ITEMS.has(item.typeId)) {
+        container.setItem(slot, undefined);
+      }
     }
 
     if (snapshot.selected >= 0 && snapshot.selected < 9) {
@@ -458,6 +466,9 @@ function restoreHotbar(player: Player): void {
 
     hotbarSnapshots.delete(player.id);
     saveHotbarSnapshots();
+    console.log(
+      `[SecurityCamera] hotbar restored: ${restored}/${snapshot.moves.length}`
+    );
   } catch (error) {
     console.warn(`[SecurityCamera] hotbar restore failed: ${error}`);
   }
@@ -465,14 +476,8 @@ function restoreHotbar(player: Player): void {
 
 function exitCamera(player: Player, notify = true): void {
   const view = activeViews.get(player.id);
-  if (!view) return;
   activeViews.delete(player.id);
 
-  try {
-    player.camera.clear();
-  } catch {
-    // ignore
-  }
   try {
     player.inputPermissions.setPermissionCategory(
       InputPermissionCategory.Camera,
@@ -481,10 +486,24 @@ function exitCamera(player: Player, notify = true): void {
   } catch {
     // ignore
   }
+  try {
+    player.camera.clear();
+  } catch {
+    // ignore
+  }
 
-  if (view.nightVision) clearNightVision(player);
+  if (view?.nightVision) clearNightVision(player);
 
-  restoreHotbar(player);
+  // リモコン使用イベントの完了後にホットバーを戻す
+  system.run(() => {
+    if (activeViews.has(player.id)) return;
+    try {
+      player.camera.clear();
+    } catch {
+      // ignore
+    }
+    restoreHotbar(player);
+  });
 
   if (notify) {
     player.onScreenDisplay.setActionBar(`${PREFIX} 監視を終了しました`);
@@ -503,7 +522,11 @@ function setCameraView(
   };
   const rotation = rotationOfFacing(camera.facing);
 
-  player.camera.setCamera("minecraft:free", { location, rotation });
+  try {
+    player.camera.setCamera(CAMERA_PRESET, { location, rotation });
+  } catch {
+    player.camera.setCamera("minecraft:free", { location, rotation });
+  }
 
   activeViews.set(player.id, {
     cameraKey: keyOfCamera(camera),
@@ -766,6 +789,12 @@ function toggleNightVision(player: Player): void {
   if (camera.nightVision) applyNightVision(player);
   else clearNightVision(player);
 
+  try {
+    player.playSound("random.orb", { volume: 0.6 });
+  } catch {
+    // ignore
+  }
+
   player.onScreenDisplay.setActionBar(
     `${PREFIX} 夜間モード: ${camera.nightVision ? "ON" : "OFF"}`
   );
@@ -902,10 +931,17 @@ system.runInterval(() => {
     }
 
     try {
-      player.camera.setCamera("minecraft:free", {
-        location: view.location,
-        rotation: view.rotation,
-      });
+      try {
+        player.camera.setCamera(CAMERA_PRESET, {
+          location: view.location,
+          rotation: view.rotation,
+        });
+      } catch {
+        player.camera.setCamera("minecraft:free", {
+          location: view.location,
+          rotation: view.rotation,
+        });
+      }
     } catch {
       exitCamera(player, false);
       continue;
@@ -1147,6 +1183,37 @@ system.beforeEvents.startup.subscribe(
         });
 
         return { status: CustomCommandStatus.Success };
+      }
+    );
+
+    customCommandRegistry.registerCommand(
+      {
+        name: "security_camera:restore_hotbar",
+        description: "退避したホットバーを復元します",
+        permissionLevel: CommandPermissionLevel.Any,
+        cheatsRequired: false,
+      },
+      (origin) => {
+        const player = origin.sourceEntity;
+        if (!(player instanceof Player)) {
+          return {
+            status: CustomCommandStatus.Failure,
+            message: "プレイヤーから実行してください",
+          };
+        }
+
+        if (!hotbarSnapshots.has(player.id)) {
+          return {
+            status: CustomCommandStatus.Success,
+            message: "復元するホットバーはありません",
+          };
+        }
+
+        restoreHotbar(player);
+        return {
+          status: CustomCommandStatus.Success,
+          message: "ホットバーを復元しました",
+        };
       }
     );
 
