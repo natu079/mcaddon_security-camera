@@ -40,11 +40,9 @@
 ■ 監視モニター
 ・同じディメンションのカメラ一覧を表示
 ・選んだカメラの位置・向きに視点を切り替え
-・監視中はホットバーのリモコンで 前へ / 次へ / 夜間 / 終了
+・監視開始時にホットバーがリモコン4つへ自動で切り替わり、終了時に元へ戻る
+・前へ / 次へ / 夜間 / 終了 をホットバーから操作
 ・モニターをもう一度使うと操作画面も表示
-
-■ ホットバーリモコン
-前へ / 次へ / 夜間 / 終了 の4種類。クラフトしてホットバーに入れてください。
 
 ■ 注意
 ・画像の保存は行いません。撮影は端末のスクリーンショットを使用してください
@@ -63,7 +61,7 @@ Features:
 - The lens is shown only on the selected face
 - Hold the monitor and click a camera to set its name and night vision mode
 - Open the camera list from the monitor and switch to that camera's viewpoint
-- While viewing, use hotbar remotes for previous / next / night vision / exit
+- While viewing, the hotbar is automatically replaced with four remotes (previous / next / night vision / exit) and restored on exit
 - Camera names, night vision, and up to 32 cameras are saved
 
 Notes:

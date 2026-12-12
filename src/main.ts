@@ -4,6 +4,7 @@ import {
   CustomCommandParamType,
   CustomCommandStatus,
   InputPermissionCategory,
+  ItemStack,
   Player,
   system,
   world,
@@ -34,6 +35,7 @@ const STORAGE_KEY = "security_camera:cameras";
 const PREFIX = "§b[防犯カメラ]§r";
 const MAX_CAMERAS = 32;
 const VIEW_TIMEOUT_TICKS = 20 * 60;
+const HOTBAR_STATE_KEY = "security_camera:hotbar_state";
 
 const FACINGS = ["north", "east", "south", "west", "up", "down"] as const;
 type Facing = (typeof FACINGS)[number];
@@ -56,9 +58,20 @@ interface ActiveView {
   nightVision: boolean;
 }
 
+interface HotbarMove {
+  from: number;
+  to: number;
+}
+
+interface HotbarSnapshot {
+  selected: number;
+  moves: HotbarMove[];
+}
+
 const cameras = new Map<string, CameraInfo>();
 const activeViews = new Map<string, ActiveView>();
 const useCooldown = new Map<string, number>();
+const hotbarSnapshots = new Map<string, HotbarSnapshot>();
 
 function normalizeDimension(id: string): string {
   return id.replace(/^minecraft:/, "");
@@ -287,6 +300,171 @@ function clearNightVision(player: Player): void {
   }
 }
 
+function getInventoryContainer(player: Player) {
+  const inventory = player.getComponent(
+    "minecraft:inventory"
+  ) as EntityInventoryComponent | undefined;
+  return inventory?.container;
+}
+
+function saveHotbarSnapshots(): void {
+  try {
+    world.setDynamicProperty(
+      HOTBAR_STATE_KEY,
+      JSON.stringify(Object.fromEntries(hotbarSnapshots))
+    );
+  } catch (error) {
+    console.warn(`[SecurityCamera] hotbar save failed: ${error}`);
+  }
+}
+
+function loadHotbarSnapshots(): void {
+  try {
+    const raw = world.getDynamicProperty(HOTBAR_STATE_KEY);
+    if (typeof raw !== "string") return;
+
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return;
+
+    for (const [playerId, value] of Object.entries(parsed)) {
+      if (!value || typeof value !== "object") continue;
+      const snapshot = value as Partial<HotbarSnapshot>;
+      if (
+        typeof snapshot.selected !== "number" ||
+        !Array.isArray(snapshot.moves)
+      ) {
+        continue;
+      }
+
+      const moves = snapshot.moves
+        .filter(
+          (move): move is HotbarMove =>
+            Boolean(move) &&
+            typeof move === "object" &&
+            typeof move.from === "number" &&
+            typeof move.to === "number"
+        )
+        .slice(0, 9);
+
+      hotbarSnapshots.set(playerId, {
+        selected: snapshot.selected,
+        moves,
+      });
+    }
+  } catch (error) {
+    console.warn(`[SecurityCamera] hotbar load failed: ${error}`);
+  }
+}
+
+function setRemoteHotbar(container: {
+  setItem: (slot: number, item?: ItemStack) => void;
+}): void {
+  const remotes = [REMOTE_PREV, REMOTE_NEXT, REMOTE_NIGHT, REMOTE_EXIT];
+  for (let slot = 0; slot < 9; slot++) {
+    container.setItem(slot, undefined);
+  }
+  remotes.forEach((typeId, index) => {
+    container.setItem(index, new ItemStack(typeId, 1));
+  });
+}
+
+function withdrawHotbar(player: Player): boolean {
+  if (hotbarSnapshots.has(player.id)) {
+    restoreHotbar(player);
+    if (hotbarSnapshots.has(player.id)) return false;
+  }
+
+  const container = getInventoryContainer(player);
+  if (!container) {
+    player.sendMessage(`${PREFIX} §cインベントリを読み取れません。`);
+    return false;
+  }
+
+  const items: { slot: number; item: ItemStack }[] = [];
+  for (let slot = 0; slot < 9; slot++) {
+    const item = container.getItem(slot);
+    if (item) items.push({ slot, item });
+  }
+
+  const freeSlots: number[] = [];
+  for (let slot = 9; slot < container.size; slot++) {
+    if (!container.getItem(slot)) freeSlots.push(slot);
+  }
+
+  if (freeSlots.length < items.length) {
+    player.sendMessage(
+      `${PREFIX} §c監視用にホットバーを退避できません。` +
+        `インベントリに空きを作ってください。`
+    );
+    return false;
+  }
+
+  const selected = player.selectedSlotIndex;
+  const moves: HotbarMove[] = [];
+
+  try {
+    for (const { slot, item } of items) {
+      const target = freeSlots.shift()!;
+      container.setItem(target, item);
+      container.setItem(slot, undefined);
+      moves.push({ from: slot, to: target });
+    }
+
+    setRemoteHotbar(container);
+    hotbarSnapshots.set(player.id, { selected, moves });
+    saveHotbarSnapshots();
+    player.selectedSlotIndex = 0;
+    return true;
+  } catch (error) {
+    console.warn(`[SecurityCamera] hotbar withdraw failed: ${error}`);
+    try {
+      for (let slot = 0; slot < 9; slot++) {
+        container.setItem(slot, undefined);
+      }
+      for (const move of moves) {
+        const item = container.getItem(move.to);
+        if (item && !REMOTE_ITEMS.has(item.typeId)) {
+          container.setItem(move.from, item);
+          container.setItem(move.to, undefined);
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return false;
+  }
+}
+
+function restoreHotbar(player: Player): void {
+  const snapshot = hotbarSnapshots.get(player.id);
+  if (!snapshot) return;
+
+  const container = getInventoryContainer(player);
+  if (!container) return;
+
+  try {
+    for (let slot = 0; slot < 9; slot++) {
+      container.setItem(slot, undefined);
+    }
+
+    for (const move of snapshot.moves) {
+      const item = container.getItem(move.to);
+      if (!item || REMOTE_ITEMS.has(item.typeId)) continue;
+      container.setItem(move.from, item);
+      container.setItem(move.to, undefined);
+    }
+
+    if (snapshot.selected >= 0 && snapshot.selected < 9) {
+      player.selectedSlotIndex = snapshot.selected;
+    }
+
+    hotbarSnapshots.delete(player.id);
+    saveHotbarSnapshots();
+  } catch (error) {
+    console.warn(`[SecurityCamera] hotbar restore failed: ${error}`);
+  }
+}
+
 function exitCamera(player: Player, notify = true): void {
   const view = activeViews.get(player.id);
   if (!view) return;
@@ -308,14 +486,18 @@ function exitCamera(player: Player, notify = true): void {
 
   if (view.nightVision) clearNightVision(player);
 
+  restoreHotbar(player);
+
   if (notify) {
     player.onScreenDisplay.setActionBar(`${PREFIX} 監視を終了しました`);
   }
 }
 
-function enterCamera(player: Player, camera: CameraInfo): void {
-  exitCamera(player, false);
-
+function setCameraView(
+  player: Player,
+  camera: CameraInfo,
+  existing?: ActiveView
+): void {
   const location: Vector3 = {
     x: camera.x + 0.5,
     y: camera.y + 0.55,
@@ -323,22 +505,57 @@ function enterCamera(player: Player, camera: CameraInfo): void {
   };
   const rotation = rotationOfFacing(camera.facing);
 
-  try {
-    player.camera.setCamera("minecraft:free", { location, rotation });
-  } catch (error) {
-    player.sendMessage(
-      `${PREFIX} §cカメラを切り替えられませんでした: ${error}`
-    );
-    return;
-  }
+  player.camera.setCamera("minecraft:free", { location, rotation });
 
   activeViews.set(player.id, {
     cameraKey: keyOfCamera(camera),
     location,
     rotation,
-    startedTick: system.currentTick,
+    startedTick: existing?.startedTick ?? system.currentTick,
     nightVision: camera.nightVision,
   });
+
+  if (existing) {
+    if (existing.nightVision && !camera.nightVision) {
+      clearNightVision(player);
+    } else if (!existing.nightVision && camera.nightVision) {
+      applyNightVision(player);
+    }
+  } else if (camera.nightVision) {
+    applyNightVision(player);
+  }
+
+  player.onScreenDisplay.setActionBar(
+    `${PREFIX} 監視中: ${cameraName(camera)}（${facingLabel(camera.facing)}向き）` +
+      ` / 1:前 2:次 3:夜間 4:終了`
+  );
+}
+
+function enterCamera(player: Player, camera: CameraInfo): void {
+  const existing = activeViews.get(player.id);
+
+  if (existing) {
+    try {
+      setCameraView(player, camera, existing);
+    } catch (error) {
+      player.sendMessage(
+        `${PREFIX} §cカメラを切り替えられませんでした: ${error}`
+      );
+    }
+    return;
+  }
+
+  if (!withdrawHotbar(player)) return;
+
+  try {
+    setCameraView(player, camera);
+  } catch (error) {
+    restoreHotbar(player);
+    player.sendMessage(
+      `${PREFIX} §cカメラを切り替えられませんでした: ${error}`
+    );
+    return;
+  }
 
   try {
     player.inputPermissions.setPermissionCategory(
@@ -348,13 +565,6 @@ function enterCamera(player: Player, camera: CameraInfo): void {
   } catch {
     // ignore
   }
-
-  if (camera.nightVision) applyNightVision(player);
-
-  player.onScreenDisplay.setActionBar(
-    `${PREFIX} 監視中: ${cameraName(camera)}（${facingLabel(camera.facing)}向き）` +
-      ` / ホットバーのリモコンで操作`
-  );
 }
 
 function camerasInDimension(dimension: string): CameraInfo[] {
@@ -593,6 +803,7 @@ function handleItemUse(player: Player, typeId: string): void {
 
 world.afterEvents.worldLoad.subscribe(() => {
   system.run(() => {
+    loadHotbarSnapshots();
     loadCameras();
 
     for (const camera of cameras.values()) {
@@ -639,8 +850,19 @@ world.afterEvents.itemUse.subscribe((event) => {
   handleItemUse(event.source, event.itemStack.typeId);
 });
 
+world.afterEvents.playerSpawn.subscribe((event) => {
+  const player = event.player;
+  system.run(() => {
+    if (activeViews.has(player.id)) {
+      exitCamera(player, false);
+    }
+    restoreHotbar(player);
+  });
+});
+
 world.afterEvents.playerLeave.subscribe((event) => {
   activeViews.delete(event.playerId);
+  // ホットバーの退避記録は残す（次回参加時に復元）
 });
 
 system.runInterval(() => {

@@ -2,10 +2,7 @@
   "format_version": "1.21.10",
   "minecraft:item": {
     "description": {
-      "identifier": "security_camera:remote_next",
-      "menu_category": {
-        "category": "equipment"
-      }
+      "identifier": "security_camera:remote_next"
     },
     "components": {
       "minecraft:icon": "security_camera_remote_next",

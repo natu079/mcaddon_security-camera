@@ -2,10 +2,7 @@
   "format_version": "1.21.10",
   "minecraft:item": {
     "description": {
-      "identifier": "security_camera:remote_night",
-      "menu_category": {
-        "category": "equipment"
-      }
+      "identifier": "security_camera:remote_night"
     },
     "components": {
       "minecraft:icon": "security_camera_remote_night",

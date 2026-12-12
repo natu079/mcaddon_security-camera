@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2.0
+
+- The hotbar is automatically replaced with four remote controls while viewing a camera
+  (Previous / Next / Night Vision / Exit)
+- The original hotbar items are moved to the main inventory and restored on exit
+- If the main inventory does not have enough free slots, monitoring cannot start
+- Hotbar snapshots are saved and restored after rejoining
+- Remote items are no longer craftable or shown in the creative inventory
+
 ## v1.1.0
 
 - Added four hotbar remote items: Previous / Next / Night Vision / Exit
