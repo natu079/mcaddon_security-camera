@@ -8,7 +8,7 @@ import {
   system,
   world,
 } from "@minecraft/server";
-import { ActionFormData } from "@minecraft/server-ui";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import type { Block, Vector2, Vector3 } from "@minecraft/server";
 
 const CAMERA_BLACK = "security_camera:camera_black";
@@ -29,6 +29,8 @@ interface CameraInfo {
   y: number;
   z: number;
   facing: Facing;
+  name?: string;
+  nightVision: boolean;
 }
 
 interface ActiveView {
@@ -36,6 +38,7 @@ interface ActiveView {
   location: Vector3;
   rotation: Vector2;
   startedTick: number;
+  nightVision: boolean;
 }
 
 const cameras = new Map<string, CameraInfo>();
@@ -70,6 +73,10 @@ function keyOfBlock(block: Block): string {
 
 function isFacing(value: unknown): value is Facing {
   return typeof value === "string" && FACINGS.includes(value as Facing);
+}
+
+function isCameraBlock(typeId: string): boolean {
+  return CAMERA_BLOCKS.has(typeId);
 }
 
 function facingFromRotation(rotation: Vector2): Facing {
@@ -118,8 +125,16 @@ function facingLabel(facing: Facing): string {
   }
 }
 
-function isCameraBlock(typeId: string): boolean {
-  return CAMERA_BLOCKS.has(typeId);
+function cameraName(camera: CameraInfo): string {
+  return camera.name?.trim() || "カメラ";
+}
+
+function cameraLabel(camera: CameraInfo): string {
+  return (
+    `§e${cameraName(camera)} §7(${camera.x}, ${camera.y}, ${camera.z}) ` +
+    `§8[${facingLabel(camera.facing)}]` +
+    (camera.nightVision ? " §b夜間" : "")
+  );
 }
 
 function setBlockFacing(block: Block, facing: Facing): void {
@@ -181,6 +196,11 @@ function loadCameras(): void {
         y: camera.y,
         z: camera.z,
         facing,
+        name:
+          typeof camera.name === "string" && camera.name.trim()
+            ? camera.name.trim().slice(0, 32)
+            : undefined,
+        nightVision: Boolean(camera.nightVision),
       };
       cameras.set(keyOfCamera(info), info);
     }
@@ -206,6 +226,8 @@ function addCamera(block: Block, facing: Facing, player?: Player): void {
     y: block.location.y,
     z: block.location.z,
     facing,
+    name: existing?.name,
+    nightVision: existing?.nightVision ?? false,
   });
   saveCameras();
 
@@ -225,8 +247,29 @@ function removeCamera(key: string): void {
   }
 }
 
+function applyNightVision(player: Player): void {
+  try {
+    player.addEffect("night_vision", 20 * 10, {
+      showParticles: false,
+    });
+  } catch {
+    // ignore
+  }
+}
+
+function clearNightVision(player: Player): void {
+  try {
+    player.removeEffect("night_vision");
+  } catch {
+    // ignore
+  }
+}
+
 function exitCamera(player: Player, notify = true): void {
-  if (!activeViews.delete(player.id)) return;
+  const view = activeViews.get(player.id);
+  if (!view) return;
+  activeViews.delete(player.id);
+
   try {
     player.camera.clear();
   } catch {
@@ -240,6 +283,9 @@ function exitCamera(player: Player, notify = true): void {
   } catch {
     // ignore
   }
+
+  if (view.nightVision) clearNightVision(player);
+
   if (notify) {
     player.onScreenDisplay.setActionBar(`${PREFIX} 監視を終了しました`);
   }
@@ -269,6 +315,7 @@ function enterCamera(player: Player, camera: CameraInfo): void {
     location,
     rotation,
     startedTick: system.currentTick,
+    nightVision: camera.nightVision,
   });
 
   try {
@@ -280,17 +327,40 @@ function enterCamera(player: Player, camera: CameraInfo): void {
     // ignore
   }
 
+  if (camera.nightVision) applyNightVision(player);
+
   player.onScreenDisplay.setActionBar(
-    `${PREFIX} 監視中（${facingLabel(camera.facing)}向き）。スニークで終了`
+    `${PREFIX} 監視中: ${cameraName(camera)}（${facingLabel(camera.facing)}向き）`
   );
 }
 
-function showCameraList(player: Player): void {
-  const dimension = normalizeDimension(player.dimension.id);
-  const list = [...cameras.values()]
+function camerasInDimension(dimension: string): CameraInfo[] {
+  return [...cameras.values()]
     .filter((camera) => camera.dimension === dimension)
-    .sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z)
-    .slice(0, 20);
+    .sort((a, b) => a.x - b.x || a.y - b.y || a.z - b.z);
+}
+
+function switchCamera(player: Player, offset: number): void {
+  const view = activeViews.get(player.id);
+  if (!view) return;
+
+  const list = camerasInDimension(normalizeDimension(player.dimension.id));
+  if (list.length === 0) return;
+
+  let index = list.findIndex(
+    (camera) => keyOfCamera(camera) === view.cameraKey
+  );
+  if (index < 0) index = 0;
+
+  const next =
+    list[(index + offset + list.length) % list.length]!;
+  enterCamera(player, next);
+}
+
+function showCameraList(player: Player): void {
+  const list = camerasInDimension(
+    normalizeDimension(player.dimension.id)
+  ).slice(0, 20);
 
   const form = new ActionFormData()
     .title("監視モニター")
@@ -301,10 +371,7 @@ function showCameraList(player: Player): void {
     );
 
   for (const camera of list) {
-    form.button(
-      `§eカメラ §7(${camera.x}, ${camera.y}, ${camera.z}) ` +
-        `§8[${facingLabel(camera.facing)}]`
-    );
+    form.button(cameraLabel(camera));
   }
 
   if (list.length === 0) {
@@ -318,9 +385,112 @@ function showCameraList(player: Player): void {
   });
 }
 
-function cycleCameraFacing(player: Player, block: Block): void {
+function showCameraControl(player: Player): void {
+  const view = activeViews.get(player.id);
+  if (!view) {
+    showCameraList(player);
+    return;
+  }
+
+  const camera = cameras.get(view.cameraKey);
+  if (!camera) {
+    exitCamera(player, false);
+    return;
+  }
+
+  const list = camerasInDimension(camera.dimension);
+  const form = new ActionFormData()
+    .title("監視コントロール")
+    .body(
+      `現在: ${cameraLabel(camera)}\n` +
+        `夜間モード: ${camera.nightVision ? "§bON" : "§7OFF"}`
+    )
+    .button("前のカメラ")
+    .button("次のカメラ")
+    .button(`夜間モード: ${camera.nightVision ? "OFF にする" : "ON にする"}`)
+    .button("監視を終了")
+    .button("閉じる");
+
+  form.show(player).then((response) => {
+    if (response.canceled || response.selection === undefined) return;
+
+    switch (response.selection) {
+      case 0:
+        switchCamera(player, -1);
+        system.run(() => showCameraControl(player));
+        break;
+      case 1:
+        switchCamera(player, 1);
+        system.run(() => showCameraControl(player));
+        break;
+      case 2: {
+        camera.nightVision = !camera.nightVision;
+        saveCameras();
+
+        const active = activeViews.get(player.id);
+        if (active) {
+          active.nightVision = camera.nightVision;
+          if (camera.nightVision) applyNightVision(player);
+          else clearNightVision(player);
+        }
+
+        system.run(() => showCameraControl(player));
+        break;
+      }
+      case 3:
+        exitCamera(player);
+        break;
+    }
+  });
+}
+
+function showCameraSettings(player: Player, block: Block): void {
   const key = keyOfBlock(block);
   let camera = cameras.get(key);
+
+  if (!camera) {
+    const facing = facingFromRotation(player.getRotation());
+    setBlockFacing(block, facing);
+    addCamera(block, facing, player);
+    camera = cameras.get(key);
+  }
+  if (!camera) return;
+
+  const current = camera;
+  const form = new ModalFormData()
+    .title("カメラ設定")
+    .textField("カメラ名", "例: 玄関", {
+      defaultValue: current.name ?? "",
+    })
+    .toggle("夜間モード", {
+      defaultValue: current.nightVision,
+    })
+    .submitButton("保存");
+
+  form.show(player).then((response) => {
+    if (response.canceled || !response.formValues) return;
+
+    const name = String(response.formValues[0] ?? "").trim();
+    current.name = name ? name.slice(0, 32) : undefined;
+    current.nightVision = Boolean(response.formValues[1]);
+    saveCameras();
+
+    const active = activeViews.get(player.id);
+    if (active?.cameraKey === key) {
+      active.nightVision = current.nightVision;
+      if (current.nightVision) applyNightVision(player);
+      else clearNightVision(player);
+    }
+
+    player.onScreenDisplay.setActionBar(
+      `${PREFIX} 設定を保存しました`
+    );
+  });
+}
+
+function cycleCameraFacing(player: Player, block: Block): void {
+  const key = keyOfBlock(block);
+  const camera = cameras.get(key);
 
   if (!camera) {
     const facing = facingFromRotation(player.getRotation());
@@ -336,8 +506,21 @@ function cycleCameraFacing(player: Player, block: Block): void {
   saveCameras();
 
   player.onScreenDisplay.setActionBar(
-    `${PREFIX} 向きを ${facingLabel(next)} に変更`
+    `${PREFIX} ${cameraName(camera)} の向きを ${facingLabel(next)} に変更`
   );
+}
+
+function handleMonitorUse(player: Player): void {
+  const now = system.currentTick;
+  if ((monitorCooldown.get(player.id) ?? -1000) > now - 10) return;
+  monitorCooldown.set(player.id, now);
+
+  if (activeViews.has(player.id)) {
+    showCameraControl(player);
+    return;
+  }
+
+  system.run(() => showCameraList(player));
 }
 
 world.afterEvents.worldLoad.subscribe(() => {
@@ -384,19 +567,6 @@ world.afterEvents.playerBreakBlock.subscribe((event) => {
   );
 });
 
-function handleMonitorUse(player: Player): void {
-  const now = system.currentTick;
-  if ((monitorCooldown.get(player.id) ?? -1000) > now - 10) return;
-  monitorCooldown.set(player.id, now);
-
-  if (activeViews.has(player.id)) {
-    exitCamera(player);
-    return;
-  }
-
-  system.run(() => showCameraList(player));
-}
-
 world.afterEvents.itemUse.subscribe((event) => {
   if (event.itemStack.typeId !== MONITOR_ITEM) return;
   handleMonitorUse(event.source);
@@ -415,7 +585,10 @@ system.runInterval(() => {
       continue;
     }
 
-    if (player.isSneaking) {
+    if (
+      player.isSneaking &&
+      system.currentTick - view.startedTick > 20
+    ) {
       exitCamera(player);
       continue;
     }
@@ -437,6 +610,17 @@ system.runInterval(() => {
       });
     } catch {
       exitCamera(player, false);
+      continue;
+    }
+
+    if (view.nightVision) {
+      try {
+        if (!player.getEffect("night_vision")) {
+          applyNightVision(player);
+        }
+      } catch {
+        // ignore
+      }
     }
   }
 }, 2);
@@ -458,7 +642,14 @@ system.beforeEvents.startup.subscribe(
         onPlayerInteract: (event) => {
           const player = event.player;
           if (!player) return;
-          system.run(() => cycleCameraFacing(player, event.block));
+
+          system.run(() => {
+            if (player.isSneaking) {
+              showCameraSettings(player, event.block);
+            } else {
+              cycleCameraFacing(player, event.block);
+            }
+          });
         },
       }
     );
@@ -576,6 +767,73 @@ system.beforeEvents.startup.subscribe(
 
     customCommandRegistry.registerCommand(
       {
+        name: "security_camera:name",
+        description: "カメラに名前を設定します",
+        permissionLevel: CommandPermissionLevel.GameDirectors,
+        cheatsRequired: true,
+        mandatoryParameters: [
+          { name: "location", type: CustomCommandParamType.Location },
+          { name: "name", type: CustomCommandParamType.String },
+        ],
+      },
+      (origin, location, name) => {
+        const point = location as Vector3;
+        const dimension =
+          origin.sourceEntity?.dimension ?? world.getDimension("overworld");
+        const key = cameraKey(
+          normalizeDimension(dimension.id),
+          Math.floor(point.x),
+          Math.floor(point.y),
+          Math.floor(point.z)
+        );
+
+        system.run(() => {
+          const camera = cameras.get(key);
+          if (!camera) return;
+          const text = String(name).trim().slice(0, 32);
+          camera.name = text || undefined;
+          saveCameras();
+        });
+
+        return { status: CustomCommandStatus.Success };
+      }
+    );
+
+    customCommandRegistry.registerCommand(
+      {
+        name: "security_camera:night",
+        description: "カメラの夜間モードを切り替えます",
+        permissionLevel: CommandPermissionLevel.GameDirectors,
+        cheatsRequired: true,
+        mandatoryParameters: [
+          { name: "location", type: CustomCommandParamType.Location },
+          { name: "on", type: CustomCommandParamType.Boolean },
+        ],
+      },
+      (origin, location, on) => {
+        const point = location as Vector3;
+        const dimension =
+          origin.sourceEntity?.dimension ?? world.getDimension("overworld");
+        const key = cameraKey(
+          normalizeDimension(dimension.id),
+          Math.floor(point.x),
+          Math.floor(point.y),
+          Math.floor(point.z)
+        );
+
+        system.run(() => {
+          const camera = cameras.get(key);
+          if (!camera) return;
+          camera.nightVision = Boolean(on);
+          saveCameras();
+        });
+
+        return { status: CustomCommandStatus.Success };
+      }
+    );
+
+    customCommandRegistry.registerCommand(
+      {
         name: "security_camera:list",
         description: "登録済みカメラを表示します",
         permissionLevel: CommandPermissionLevel.Any,
@@ -585,8 +843,9 @@ system.beforeEvents.startup.subscribe(
         const text =
           [...cameras.values()]
             .map(
-              (c) =>
-                `${c.x},${c.y},${c.z} ${c.facing}`
+              (camera) =>
+                `${cameraName(camera)} (${camera.x},${camera.y},${camera.z}) ` +
+                `${camera.facing}${camera.nightVision ? " night" : ""}`
             )
             .join(" | ") || "なし";
         if (origin.sourceEntity instanceof Player) {
