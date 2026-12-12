@@ -4,8 +4,11 @@
   "padding": 8,
   "num_mip_levels": 4,
   "texture_data": {
-    "security_camera_block": {
-      "textures": "textures/blocks/security_camera"
+    "security_camera_body": {
+      "textures": "textures/blocks/security_camera_body"
+    },
+    "security_camera_lens": {
+      "textures": "textures/blocks/security_camera_lens"
     }
   }
 }

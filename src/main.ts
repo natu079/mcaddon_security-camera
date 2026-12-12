@@ -18,13 +18,15 @@ const PREFIX = "§b[防犯カメラ]§r";
 const MAX_CAMERAS = 32;
 const VIEW_TIMEOUT_TICKS = 20 * 60;
 
+const FACINGS = ["north", "east", "south", "west", "up", "down"] as const;
+type Facing = (typeof FACINGS)[number];
+
 interface CameraInfo {
   dimension: string;
   x: number;
   y: number;
   z: number;
-  yaw: number;
-  pitch: number;
+  facing: Facing;
 }
 
 interface ActiveView {
@@ -64,6 +66,68 @@ function keyOfBlock(block: Block): string {
   );
 }
 
+function isFacing(value: unknown): value is Facing {
+  return typeof value === "string" && FACINGS.includes(value as Facing);
+}
+
+function facingFromRotation(rotation: Vector2): Facing {
+  const pitch = rotation.x;
+  if (pitch <= -45) return "up";
+  if (pitch >= 45) return "down";
+
+  const yaw = ((rotation.y % 360) + 360) % 360;
+  if (yaw >= 315 || yaw < 45) return "south";
+  if (yaw < 135) return "west";
+  if (yaw < 225) return "north";
+  return "east";
+}
+
+function rotationOfFacing(facing: Facing): Vector2 {
+  switch (facing) {
+    case "north":
+      return { x: 0, y: 180 };
+    case "south":
+      return { x: 0, y: 0 };
+    case "east":
+      return { x: 0, y: -90 };
+    case "west":
+      return { x: 0, y: 90 };
+    case "up":
+      return { x: -90, y: 0 };
+    case "down":
+      return { x: 90, y: 0 };
+  }
+}
+
+function facingLabel(facing: Facing): string {
+  switch (facing) {
+    case "north":
+      return "北";
+    case "south":
+      return "南";
+    case "east":
+      return "東";
+    case "west":
+      return "西";
+    case "up":
+      return "上";
+    case "down":
+      return "下";
+  }
+}
+
+function setBlockFacing(block: Block, facing: Facing): void {
+  try {
+    block.setPermutation(
+      BlockPermutation.resolve(CAMERA_BLOCK, {
+        "security_camera:facing": facing,
+      })
+    );
+  } catch (error) {
+    console.warn(`[SecurityCamera] facing update failed: ${error}`);
+  }
+}
+
 function saveCameras(): void {
   try {
     world.setDynamicProperty(
@@ -85,24 +149,32 @@ function loadCameras(): void {
 
     for (const value of parsed.slice(0, MAX_CAMERAS)) {
       if (!value || typeof value !== "object") continue;
-      const camera = value as Partial<CameraInfo>;
+      const camera = value as Partial<CameraInfo> & {
+        yaw?: number;
+        pitch?: number;
+      };
       if (
         typeof camera.dimension !== "string" ||
         typeof camera.x !== "number" ||
         typeof camera.y !== "number" ||
-        typeof camera.z !== "number" ||
-        typeof camera.yaw !== "number" ||
-        typeof camera.pitch !== "number"
+        typeof camera.z !== "number"
       ) {
         continue;
       }
+
+      const facing = isFacing(camera.facing)
+        ? camera.facing
+        : facingFromRotation({
+            x: Number(camera.pitch ?? 0),
+            y: Number(camera.yaw ?? 0),
+          });
+
       const info: CameraInfo = {
         dimension: camera.dimension,
         x: camera.x,
         y: camera.y,
         z: camera.z,
-        yaw: camera.yaw,
-        pitch: camera.pitch,
+        facing,
       };
       cameras.set(keyOfCamera(info), info);
     }
@@ -111,25 +183,28 @@ function loadCameras(): void {
   }
 }
 
-function addCamera(block: Block, rotation: Vector2, player?: Player): void {
-  if (cameras.size >= MAX_CAMERAS) {
-    player?.sendMessage(`${PREFIX} §cカメラの上限（${MAX_CAMERAS}台）に達しています。`);
+function addCamera(block: Block, facing: Facing, player?: Player): void {
+  const key = keyOfBlock(block);
+  const existing = cameras.get(key);
+
+  if (!existing && cameras.size >= MAX_CAMERAS) {
+    player?.sendMessage(
+      `${PREFIX} §cカメラの上限（${MAX_CAMERAS}台）に達しています。`
+    );
     return;
   }
 
-  const camera: CameraInfo = {
+  cameras.set(key, {
     dimension: normalizeDimension(block.dimension.id),
     x: block.location.x,
     y: block.location.y,
     z: block.location.z,
-    yaw: rotation.y,
-    pitch: rotation.x,
-  };
-
-  cameras.set(keyOfCamera(camera), camera);
+    facing,
+  });
   saveCameras();
+
   player?.onScreenDisplay.setActionBar(
-    `${PREFIX} カメラを登録しました（今の向き）`
+    `${PREFIX} カメラを登録しました（向き: ${facingLabel(facing)}）`
   );
 }
 
@@ -172,12 +247,14 @@ function enterCamera(player: Player, camera: CameraInfo): void {
     y: camera.y + 0.55,
     z: camera.z + 0.5,
   };
-  const rotation: Vector2 = { x: camera.pitch, y: camera.yaw };
+  const rotation = rotationOfFacing(camera.facing);
 
   try {
     player.camera.setCamera("minecraft:free", { location, rotation });
   } catch (error) {
-    player.sendMessage(`${PREFIX} §cカメラを切り替えられませんでした: ${error}`);
+    player.sendMessage(
+      `${PREFIX} §cカメラを切り替えられませんでした: ${error}`
+    );
     return;
   }
 
@@ -198,7 +275,7 @@ function enterCamera(player: Player, camera: CameraInfo): void {
   }
 
   player.onScreenDisplay.setActionBar(
-    `${PREFIX} 監視中。スニークで終了（/security_camera:exit）`
+    `${PREFIX} 監視中（${facingLabel(camera.facing)}向き）。スニークで終了`
   );
 }
 
@@ -219,7 +296,8 @@ function showCameraList(player: Player): void {
 
   for (const camera of list) {
     form.button(
-      `§eカメラ §7(${camera.x}, ${camera.y}, ${camera.z})`
+      `§eカメラ §7(${camera.x}, ${camera.y}, ${camera.z}) ` +
+        `§8[${facingLabel(camera.facing)}]`
     );
   }
 
@@ -234,53 +312,58 @@ function showCameraList(player: Player): void {
   });
 }
 
-function showCameraForm(player: Player, block: Block): void {
+function cycleCameraFacing(player: Player, block: Block): void {
   const key = keyOfBlock(block);
-  const camera = cameras.get(key);
+  let camera = cameras.get(key);
 
   if (!camera) {
-    addCamera(block, player.getRotation(), player);
-    showCameraForm(player, block);
+    const facing = facingFromRotation(player.getRotation());
+    setBlockFacing(block, facing);
+    addCamera(block, facing, player);
     return;
   }
 
-  const form = new ActionFormData()
-    .title("防犯カメラ")
-    .body(
-      `§7座標: ${camera.x}, ${camera.y}, ${camera.z}\n` +
-        `§7向き: yaw ${camera.yaw.toFixed(1)} / pitch ${camera.pitch.toFixed(1)}`
-    )
-    .button("今の向きに設定")
-    .button("このカメラを監視")
-    .button("閉じる");
+  const index = FACINGS.indexOf(camera.facing);
+  const next = FACINGS[(index + 1) % FACINGS.length]!;
+  camera.facing = next;
+  setBlockFacing(block, next);
+  saveCameras();
 
-  form.show(player).then((response) => {
-    if (response.canceled || response.selection === undefined) return;
-
-    if (response.selection === 0) {
-      const rotation = player.getRotation();
-      camera.yaw = rotation.y;
-      camera.pitch = rotation.x;
-      saveCameras();
-      player.onScreenDisplay.setActionBar(
-        `${PREFIX} カメラの向きを更新しました`
-      );
-    } else if (response.selection === 1) {
-      enterCamera(player, camera);
-    }
-  });
+  player.onScreenDisplay.setActionBar(
+    `${PREFIX} 向きを ${facingLabel(next)} に変更`
+  );
 }
 
 world.afterEvents.worldLoad.subscribe(() => {
   system.run(() => {
     loadCameras();
+
+    for (const camera of cameras.values()) {
+      try {
+        const dimension = world.getDimension(camera.dimension);
+        const block = dimension.getBlock({
+          x: camera.x,
+          y: camera.y,
+          z: camera.z,
+        });
+        if (block?.typeId === CAMERA_BLOCK) {
+          setBlockFacing(block, camera.facing);
+        }
+      } catch {
+        // chunk may not be loaded
+      }
+    }
+
     console.log(`[SecurityCamera] loaded ${cameras.size} camera(s)`);
   });
 });
 
 world.afterEvents.playerPlaceBlock.subscribe((event) => {
   if (event.block.typeId !== CAMERA_BLOCK) return;
-  addCamera(event.block, event.player.getRotation(), event.player);
+
+  const facing = facingFromRotation(event.player.getRotation());
+  setBlockFacing(event.block, facing);
+  addCamera(event.block, facing, event.player);
 });
 
 world.afterEvents.playerBreakBlock.subscribe((event) => {
@@ -350,126 +433,138 @@ system.runInterval(() => {
   }
 }, 2);
 
-system.beforeEvents.startup.subscribe(({ blockComponentRegistry, customCommandRegistry }) => {
-  blockComponentRegistry.registerCustomComponent(
-    "security_camera:interactive",
-    {
-      onPlayerInteract: (event) => {
-        const player = event.player;
-        if (!player) return;
-        system.run(() => showCameraForm(player, event.block));
+system.beforeEvents.startup.subscribe(
+  ({ blockComponentRegistry, customCommandRegistry }) => {
+    blockComponentRegistry.registerCustomComponent(
+      "security_camera:interactive",
+      {
+        onPlayerInteract: (event) => {
+          const player = event.player;
+          if (!player) return;
+          system.run(() => cycleCameraFacing(player, event.block));
+        },
+      }
+    );
+
+    customCommandRegistry.registerCommand(
+      {
+        name: "security_camera:add",
+        description: "実行者が見ている位置にカメラを登録します",
+        permissionLevel: CommandPermissionLevel.GameDirectors,
+        cheatsRequired: true,
+        mandatoryParameters: [
+          { name: "location", type: CustomCommandParamType.Location },
+        ],
       },
-    }
-  );
+      (origin, location) => {
+        const point = location as Vector3;
+        const player = origin.sourceEntity;
+        if (!(player instanceof Player)) {
+          return {
+            status: CustomCommandStatus.Failure,
+            message: "プレイヤーから実行してください",
+          };
+        }
 
-  customCommandRegistry.registerCommand(
-    {
-      name: "security_camera:add",
-      description: "実行者が見ている位置にカメラを登録します",
-      permissionLevel: CommandPermissionLevel.GameDirectors,
-      cheatsRequired: true,
-      mandatoryParameters: [
-        { name: "location", type: CustomCommandParamType.Location },
-      ],
-    },
-    (origin, location) => {
-      const point = location as Vector3;
-      const player = origin.sourceEntity;
-      if (!(player instanceof Player)) {
-        return {
-          status: CustomCommandStatus.Failure,
-          message: "プレイヤーから実行してください",
-        };
-      }
-      const block = player.dimension.getBlock({
-        x: Math.floor(point.x),
-        y: Math.floor(point.y),
-        z: Math.floor(point.z),
-      });
-      if (!block) {
-        return {
-          status: CustomCommandStatus.Failure,
-          message: "その位置を読み込めません",
-        };
-      }
-      addCamera(block, player.getRotation(), player);
-      return { status: CustomCommandStatus.Success };
-    }
-  );
+        const block = player.dimension.getBlock({
+          x: Math.floor(point.x),
+          y: Math.floor(point.y),
+          z: Math.floor(point.z),
+        });
+        if (!block || block.typeId !== CAMERA_BLOCK) {
+          return {
+            status: CustomCommandStatus.Failure,
+            message: "その位置に防犯カメラがありません",
+          };
+        }
 
-  customCommandRegistry.registerCommand(
-    {
-      name: "security_camera:add_at",
-      description: "座標と向きを指定してカメラを登録します",
-      permissionLevel: CommandPermissionLevel.GameDirectors,
-      cheatsRequired: true,
-      mandatoryParameters: [
-        { name: "location", type: CustomCommandParamType.Location },
-        { name: "yaw", type: CustomCommandParamType.Float },
-        { name: "pitch", type: CustomCommandParamType.Float },
-      ],
-    },
-    (origin, location, yaw, pitch) => {
-      const point = location as Vector3;
-      const dimension =
-        origin.sourceEntity?.dimension ?? world.getDimension("overworld");
-      const block = dimension.getBlock({
-        x: Math.floor(point.x),
-        y: Math.floor(point.y),
-        z: Math.floor(point.z),
-      });
-      if (!block || block.typeId !== CAMERA_BLOCK) {
-        return {
-          status: CustomCommandStatus.Failure,
-          message: "その位置に防犯カメラがありません",
-        };
+        const facing = facingFromRotation(player.getRotation());
+        setBlockFacing(block, facing);
+        addCamera(block, facing, player);
+        return { status: CustomCommandStatus.Success };
       }
-      const player =
-        origin.sourceEntity instanceof Player
-          ? origin.sourceEntity
-          : undefined;
-      addCamera(block, { x: Number(pitch), y: Number(yaw) }, player);
-      return { status: CustomCommandStatus.Success };
-    }
-  );
+    );
 
-  customCommandRegistry.registerCommand(
-    {
-      name: "security_camera:list",
-      description: "登録済みカメラを表示します",
-      permissionLevel: CommandPermissionLevel.Any,
-      cheatsRequired: false,
-    },
-    (origin) => {
-      const text =
-        [...cameras.values()]
-          .map(
-            (c) =>
-              `${c.x},${c.y},${c.z} yaw=${c.yaw.toFixed(0)} pitch=${c.pitch.toFixed(0)}`
-          )
-          .join(" | ") || "なし";
-      if (origin.sourceEntity instanceof Player) {
-        origin.sourceEntity.sendMessage(`${PREFIX} ${text}`);
-      } else {
-        console.log(`[SecurityCamera] ${text}`);
-      }
-      return { status: CustomCommandStatus.Success };
-    }
-  );
+    customCommandRegistry.registerCommand(
+      {
+        name: "security_camera:add_at",
+        description: "座標と向きを指定してカメラを登録します",
+        permissionLevel: CommandPermissionLevel.GameDirectors,
+        cheatsRequired: true,
+        mandatoryParameters: [
+          { name: "location", type: CustomCommandParamType.Location },
+          { name: "yaw", type: CustomCommandParamType.Float },
+          { name: "pitch", type: CustomCommandParamType.Float },
+        ],
+      },
+      (origin, location, yaw, pitch) => {
+        const point = location as Vector3;
+        const dimension =
+          origin.sourceEntity?.dimension ?? world.getDimension("overworld");
+        const block = dimension.getBlock({
+          x: Math.floor(point.x),
+          y: Math.floor(point.y),
+          z: Math.floor(point.z),
+        });
+        if (!block || block.typeId !== CAMERA_BLOCK) {
+          return {
+            status: CustomCommandStatus.Failure,
+            message: "その位置に防犯カメラがありません",
+          };
+        }
 
-  customCommandRegistry.registerCommand(
-    {
-      name: "security_camera:exit",
-      description: "カメラ監視を終了します",
-      permissionLevel: CommandPermissionLevel.Any,
-      cheatsRequired: false,
-    },
-    (origin) => {
-      const player = origin.sourceEntity;
-      if (player instanceof Player) {
-        exitCamera(player);
+        const player =
+          origin.sourceEntity instanceof Player
+            ? origin.sourceEntity
+            : undefined;
+        const facing = facingFromRotation({
+          x: Number(pitch),
+          y: Number(yaw),
+        });
+        setBlockFacing(block, facing);
+        addCamera(block, facing, player);
+        return { status: CustomCommandStatus.Success };
       }
-      return { status: CustomCommandStatus.Success };
-    }
-  );
-});
+    );
+
+    customCommandRegistry.registerCommand(
+      {
+        name: "security_camera:list",
+        description: "登録済みカメラを表示します",
+        permissionLevel: CommandPermissionLevel.Any,
+        cheatsRequired: false,
+      },
+      (origin) => {
+        const text =
+          [...cameras.values()]
+            .map(
+              (c) =>
+                `${c.x},${c.y},${c.z} ${c.facing}`
+            )
+            .join(" | ") || "なし";
+        if (origin.sourceEntity instanceof Player) {
+          origin.sourceEntity.sendMessage(`${PREFIX} ${text}`);
+        } else {
+          console.log(`[SecurityCamera] ${text}`);
+        }
+        return { status: CustomCommandStatus.Success };
+      }
+    );
+
+    customCommandRegistry.registerCommand(
+      {
+        name: "security_camera:exit",
+        description: "カメラ監視を終了します",
+        permissionLevel: CommandPermissionLevel.Any,
+        cheatsRequired: false,
+      },
+      (origin) => {
+        const player = origin.sourceEntity;
+        if (player instanceof Player) {
+          exitCamera(player);
+        }
+        return { status: CustomCommandStatus.Success };
+      }
+    );
+  }
+);
