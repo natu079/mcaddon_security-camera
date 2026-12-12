@@ -12,11 +12,12 @@ A Minecraft Bedrock Edition add-on for building a camera surveillance network.
   - Camera name
   - Night vision mode
 - Use the monitor to open the camera list and switch to that camera's viewpoint
-- While viewing, use hotbar remotes:
-  - Previous camera
-  - Next camera
-  - Night vision toggle
-  - Exit
+- While viewing, the hotbar is automatically replaced with four remotes:
+  - Slot 1: Previous camera
+  - Slot 2: Next camera
+  - Slot 3: Night vision toggle
+  - Slot 4: Exit
+- The original hotbar items are moved to the main inventory and restored on exit
 - Camera view ends automatically after 60 seconds
 - Up to 32 cameras are saved per world
 
@@ -27,10 +28,8 @@ A Minecraft Bedrock Edition add-on for building a camera surveillance network.
 | Black Security Camera | Camera block with a black housing |
 | White Security Camera | Camera block with a white housing |
 | Monitor Tablet | Opens the camera list and control screen |
-| Remote: Previous | Switch to the previous camera |
-| Remote: Next | Switch to the next camera |
-| Remote: Night Vision | Toggle night vision |
-| Remote: Exit | Exit camera view |
+
+The four remotes are granted automatically during monitoring and are not craftable.
 
 ## Recipes
 
@@ -58,17 +57,8 @@ G R G
 I C I
 ```
 
-Remote (Previous / Next / Night / Exit):
-
-```text
-I R I
-R D R
-I R I
-```
-
 - `B` = black dye
 - `W` = white dye
-- `D` = white dye (Previous), black dye (Next), blue dye (Night), red dye (Exit)
 - `I` = iron ingot
 - `G` = glass
 - `R` = redstone
@@ -87,6 +77,7 @@ I R I
 
 - Image files are not saved. Use your device's screenshot feature.
 - Camera view ends automatically after 60 seconds.
+- At least 9 free main-inventory slots are required to start monitoring, because the hotbar is moved there temporarily.
 - The camera block is interactive, so sneaking is required when placing blocks on or next to it.
 
 ## Build
