@@ -914,6 +914,15 @@ system.runInterval(() => {
   }
 }, 2);
 
+// 参加直後などにホットバー退避が残っている場合の復元
+system.runInterval(() => {
+  for (const player of world.getAllPlayers()) {
+    if (!activeViews.has(player.id) && hotbarSnapshots.has(player.id)) {
+      restoreHotbar(player);
+    }
+  }
+}, 20);
+
 system.beforeEvents.startup.subscribe(
   ({ blockComponentRegistry, customCommandRegistry, itemComponentRegistry }) => {
     itemComponentRegistry.registerCustomComponent(
