@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.1
+
+- If the main inventory has no room for the hotbar, monitoring now starts without hotbar replacement
+  and uses the monitor control screen instead
+- Clarified that items are never deleted when the hotbar cannot be moved
+
 ## v1.2.0
 
 - The hotbar is automatically replaced with four remote controls while viewing a camera

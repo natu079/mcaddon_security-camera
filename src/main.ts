@@ -368,16 +368,18 @@ function setRemoteHotbar(container: {
   });
 }
 
-function withdrawHotbar(player: Player): boolean {
+type HotbarWithdrawResult = "ok" | "no_space" | "error";
+
+function withdrawHotbar(player: Player): HotbarWithdrawResult {
   if (hotbarSnapshots.has(player.id)) {
     restoreHotbar(player);
-    if (hotbarSnapshots.has(player.id)) return false;
+    if (hotbarSnapshots.has(player.id)) return "error";
   }
 
   const container = getInventoryContainer(player);
   if (!container) {
     player.sendMessage(`${PREFIX} §cインベントリを読み取れません。`);
-    return false;
+    return "error";
   }
 
   const items: { slot: number; item: ItemStack }[] = [];
@@ -392,11 +394,7 @@ function withdrawHotbar(player: Player): boolean {
   }
 
   if (freeSlots.length < items.length) {
-    player.sendMessage(
-      `${PREFIX} §c監視用にホットバーを退避できません。` +
-        `インベントリに空きを作ってください。`
-    );
-    return false;
+    return "no_space";
   }
 
   const selected = player.selectedSlotIndex;
@@ -414,7 +412,7 @@ function withdrawHotbar(player: Player): boolean {
     hotbarSnapshots.set(player.id, { selected, moves });
     saveHotbarSnapshots();
     player.selectedSlotIndex = 0;
-    return true;
+    return "ok";
   } catch (error) {
     console.warn(`[SecurityCamera] hotbar withdraw failed: ${error}`);
     try {
@@ -431,7 +429,7 @@ function withdrawHotbar(player: Player): boolean {
     } catch {
       // ignore
     }
-    return false;
+    return "error";
   }
 }
 
@@ -525,9 +523,13 @@ function setCameraView(
     applyNightVision(player);
   }
 
+  const controlHint = hotbarSnapshots.has(player.id)
+    ? " / 1:前 2:次 3:夜間 4:終了"
+    : " / モニターの操作画面で切替";
+
   player.onScreenDisplay.setActionBar(
     `${PREFIX} 監視中: ${cameraName(camera)}（${facingLabel(camera.facing)}向き）` +
-      ` / 1:前 2:次 3:夜間 4:終了`
+      controlHint
   );
 }
 
@@ -545,7 +547,14 @@ function enterCamera(player: Player, camera: CameraInfo): void {
     return;
   }
 
-  if (!withdrawHotbar(player)) return;
+  const withdrawResult = withdrawHotbar(player);
+  if (withdrawResult === "error") return;
+  if (withdrawResult === "no_space") {
+    player.sendMessage(
+      `${PREFIX} §eインベントリの空きが足りないため、` +
+        `ホットバーは変更せず、モニターの操作画面で切り替えます。`
+    );
+  }
 
   try {
     setCameraView(player, camera);
