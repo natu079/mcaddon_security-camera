@@ -2,6 +2,12 @@
 
 A Minecraft Bedrock Edition add-on for building a camera surveillance network.
 
+## Installation
+
+1. Download `security-camera_vX.Y.Z.mcaddon` from Releases and open it.
+2. Or import both the BP and RP `.mcpack` files and enable both in the world settings.
+3. Find the cameras and monitor in the creative Equipment category.
+
 ## Features
 
 - **Black Security Camera** and **White Security Camera**
