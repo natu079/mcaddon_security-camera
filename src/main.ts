@@ -475,7 +475,8 @@ function restoreHotbar(player: Player): void {
     hotbarSnapshots.delete(player.id);
     saveHotbarSnapshots();
     console.log(
-      `[SecurityCamera] hotbar restored: ${restored}/${snapshot.moves.length}`
+      `[SecurityCamera] hotbar restored for ${player.name}: ` +
+        `${restored}/${snapshot.moves.length}`
     );
   } catch (error) {
     console.warn(`[SecurityCamera] hotbar restore failed: ${error}`);
@@ -511,6 +512,8 @@ function forceExitCamera(player: Player): void {
     }
     restoreHotbar(player);
   });
+
+  console.log(`[SecurityCamera] force exit: ${player.name}`);
 
   player.onScreenDisplay.setActionBar(
     `${PREFIX} カメラ視点を強制解除しました`
