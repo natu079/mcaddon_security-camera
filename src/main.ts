@@ -378,10 +378,7 @@ world.afterEvents.playerBreakBlock.subscribe((event) => {
   );
 });
 
-world.afterEvents.itemUse.subscribe((event) => {
-  if (event.itemStack.typeId !== MONITOR_ITEM) return;
-
-  const player = event.source;
+function handleMonitorUse(player: Player): void {
   const now = system.currentTick;
   if ((monitorCooldown.get(player.id) ?? -1000) > now - 10) return;
   monitorCooldown.set(player.id, now);
@@ -392,6 +389,11 @@ world.afterEvents.itemUse.subscribe((event) => {
   }
 
   system.run(() => showCameraList(player));
+}
+
+world.afterEvents.itemUse.subscribe((event) => {
+  if (event.itemStack.typeId !== MONITOR_ITEM) return;
+  handleMonitorUse(event.source);
 });
 
 world.afterEvents.playerLeave.subscribe((event) => {
@@ -434,7 +436,16 @@ system.runInterval(() => {
 }, 2);
 
 system.beforeEvents.startup.subscribe(
-  ({ blockComponentRegistry, customCommandRegistry }) => {
+  ({ blockComponentRegistry, customCommandRegistry, itemComponentRegistry }) => {
+    itemComponentRegistry.registerCustomComponent(
+      "security_camera:monitor_use",
+      {
+        onUse: (event) => {
+          handleMonitorUse(event.source);
+        },
+      }
+    );
+
     blockComponentRegistry.registerCustomComponent(
       "security_camera:interactive",
       {

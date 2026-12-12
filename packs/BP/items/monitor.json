@@ -17,7 +17,10 @@
       "minecraft:use_modifiers": {
         "use_duration": 0.1,
         "movement_modifier": 0.35
-      }
+      },
+      "minecraft:custom_components": [
+        "security_camera:monitor_use"
+      ]
     }
   }
 }
