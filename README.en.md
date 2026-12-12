@@ -17,7 +17,9 @@ A Minecraft Bedrock Edition add-on for building a camera surveillance network.
   - Slot 2: Next camera
   - Slot 3: Night vision toggle
   - Slot 4: Exit
+  - Slot 5: Menu (force exit)
 - The original hotbar items are moved to the main inventory and restored on exit
+- The menu remote opens controls including a force-exit button
 - Camera view ends automatically after 60 seconds
 - Up to 32 cameras are saved per world
 

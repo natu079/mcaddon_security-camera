@@ -25,11 +25,13 @@ const REMOTE_PREV = "security_camera:remote_prev";
 const REMOTE_NEXT = "security_camera:remote_next";
 const REMOTE_NIGHT = "security_camera:remote_night";
 const REMOTE_EXIT = "security_camera:remote_exit";
+const REMOTE_MENU = "security_camera:remote_menu";
 const REMOTE_ITEMS = new Set([
   REMOTE_PREV,
   REMOTE_NEXT,
   REMOTE_NIGHT,
   REMOTE_EXIT,
+  REMOTE_MENU,
 ]);
 const STORAGE_KEY = "security_camera:cameras";
 const PREFIX = "§b[防犯カメラ]§r";
@@ -360,7 +362,13 @@ function loadHotbarSnapshots(): void {
 function setRemoteHotbar(container: {
   setItem: (slot: number, item?: ItemStack) => void;
 }): void {
-  const remotes = [REMOTE_PREV, REMOTE_NEXT, REMOTE_NIGHT, REMOTE_EXIT];
+  const remotes = [
+    REMOTE_PREV,
+    REMOTE_NEXT,
+    REMOTE_NIGHT,
+    REMOTE_EXIT,
+    REMOTE_MENU,
+  ];
   for (let slot = 0; slot < 9; slot++) {
     container.setItem(slot, undefined);
   }
@@ -474,6 +482,41 @@ function restoreHotbar(player: Player): void {
   }
 }
 
+function forceExitCamera(player: Player): void {
+  activeViews.delete(player.id);
+
+  try {
+    player.inputPermissions.setPermissionCategory(
+      InputPermissionCategory.Camera,
+      true
+    );
+  } catch {
+    // ignore
+  }
+  try {
+    player.camera.clear();
+  } catch {
+    // ignore
+  }
+
+  clearNightVision(player);
+  restoreHotbar(player);
+
+  system.run(() => {
+    if (activeViews.has(player.id)) return;
+    try {
+      player.camera.clear();
+    } catch {
+      // ignore
+    }
+    restoreHotbar(player);
+  });
+
+  player.onScreenDisplay.setActionBar(
+    `${PREFIX} カメラ視点を強制解除しました`
+  );
+}
+
 function exitCamera(player: Player, notify = true): void {
   const view = activeViews.get(player.id);
   activeViews.delete(player.id);
@@ -547,7 +590,7 @@ function setCameraView(
   }
 
   const controlHint = hotbarSnapshots.has(player.id)
-    ? " / 1:前 2:次 3:夜間 4:終了"
+    ? " / 1:前 2:次 3:夜間 4:終了 5:メニュー"
     : " / モニターの操作画面で切替";
 
   player.onScreenDisplay.setActionBar(
@@ -643,10 +686,21 @@ function showCameraList(player: Player): void {
     form.button("閉じる");
   }
 
+  const forceIndex = list.length === 0 ? 1 : list.length;
+  form.button("§c強制解除（カメラ視点を戻す）");
+
   form.show(player).then((response) => {
     if (response.canceled || response.selection === undefined) return;
+
+    if (response.selection === forceIndex) {
+      forceExitCamera(player);
+      return;
+    }
+
     const camera = list[response.selection];
     if (camera) enterCamera(player, camera);
+  }).catch((error) => {
+    console.warn(`[SecurityCamera] camera list form error: ${error}`);
   });
 }
 
@@ -674,6 +728,7 @@ function showCameraControl(player: Player): void {
     .button("次のカメラ")
     .button(`夜間モード: ${camera.nightVision ? "OFF にする" : "ON にする"}`)
     .button("監視を終了")
+    .button("§c強制解除")
     .button("閉じる");
 
   form.show(player).then((response) => {
@@ -705,7 +760,12 @@ function showCameraControl(player: Player): void {
       case 3:
         exitCamera(player);
         break;
+      case 4:
+        forceExitCamera(player);
+        break;
     }
+  }).catch((error) => {
+    console.warn(`[SecurityCamera] control form error: ${error}`);
   });
 }
 
@@ -750,6 +810,8 @@ function showCameraSettings(player: Player, block: Block): void {
     player.onScreenDisplay.setActionBar(
       `${PREFIX} 設定を保存しました`
     );
+  }).catch((error) => {
+    console.warn(`[SecurityCamera] settings form error: ${error}`);
   });
 }
 
@@ -815,6 +877,15 @@ function handleItemUse(player: Player, typeId: string): void {
   }
 
   if (!REMOTE_ITEMS.has(typeId)) return;
+
+  if (typeId === REMOTE_MENU) {
+    if (activeViews.has(player.id)) {
+      showCameraControl(player);
+    } else {
+      showCameraList(player);
+    }
+    return;
+  }
 
   if (!activeViews.has(player.id)) {
     player.onScreenDisplay.setActionBar(

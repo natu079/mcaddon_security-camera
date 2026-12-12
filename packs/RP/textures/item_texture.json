@@ -16,6 +16,9 @@
     },
     "security_camera_remote_exit": {
       "textures": "textures/items/security_camera_remote_exit"
+    },
+    "security_camera_remote_menu": {
+      "textures": "textures/items/security_camera_remote_menu"
     }
   }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.0
+
+- Added a fifth hotbar remote: Menu
+- The menu opens camera controls and a Force Exit button
+- Added a Force Exit button to the monitor camera list as well
+- Force Exit clears the camera view, restores the hotbar, and clears night vision
+
 ## v1.2.2
 
 - Night vision now renders correctly in the free camera by using a camera preset with `player_effects`
