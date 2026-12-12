@@ -568,6 +568,17 @@ function setCameraView(
   };
   const rotation = rotationOfFacing(camera.facing);
 
+  // カメラ設定前にナイトビジョンを反映する
+  if (existing) {
+    if (existing.nightVision && !camera.nightVision) {
+      clearNightVision(player);
+    } else if (!existing.nightVision && camera.nightVision) {
+      applyNightVision(player);
+    }
+  } else if (camera.nightVision) {
+    applyNightVision(player);
+  }
+
   try {
     player.camera.setCamera(CAMERA_PRESET, { location, rotation });
   } catch {
@@ -581,16 +592,6 @@ function setCameraView(
     startedTick: existing?.startedTick ?? system.currentTick,
     nightVision: camera.nightVision,
   });
-
-  if (existing) {
-    if (existing.nightVision && !camera.nightVision) {
-      clearNightVision(player);
-    } else if (!existing.nightVision && camera.nightVision) {
-      applyNightVision(player);
-    }
-  } else if (camera.nightVision) {
-    applyNightVision(player);
-  }
 
   const controlHint = hotbarSnapshots.has(player.id)
     ? " / 1:前 2:次 3:夜間 4:終了 5:メニュー"
