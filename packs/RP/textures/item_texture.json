@@ -4,6 +4,18 @@
   "texture_data": {
     "security_camera_monitor": {
       "textures": "textures/items/security_camera_monitor"
+    },
+    "security_camera_remote_prev": {
+      "textures": "textures/items/security_camera_remote_prev"
+    },
+    "security_camera_remote_next": {
+      "textures": "textures/items/security_camera_remote_next"
+    },
+    "security_camera_remote_night": {
+      "textures": "textures/items/security_camera_remote_night"
+    },
+    "security_camera_remote_exit": {
+      "textures": "textures/items/security_camera_remote_exit"
     }
   }
 }

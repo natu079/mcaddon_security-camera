@@ -1,6 +1,6 @@
 {
   "name": "mc-addon-security-camera",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "security-camera Minecraft Bedrock addon",

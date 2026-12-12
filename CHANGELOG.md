@@ -1,0 +1,36 @@
+# Changelog
+
+## v1.1.0
+
+- Added four hotbar remote items: Previous / Next / Night Vision / Exit
+- Added recipes for the remote items
+- Monitor control screen remains available as an alternative
+- White camera now uses the same design as the black camera, with a white housing, shared blue lens and red status LED
+
+## v1.0.2
+
+- Camera blocks now use a camera-shaped 3D item icon
+- Added a clearer monitor control hint
+
+## v1.0.1
+
+- Camera settings open while holding the monitor and clicking a camera
+- Added camera names and night vision mode
+- Added previous / next camera controls and a monitor control screen
+
+## v1.0.0
+
+- Black security camera
+- White security camera
+- Monitor tablet
+- Six-direction camera aiming
+- Camera view switching
+
+## v0.2.x
+
+- Camera facing system
+- Usable monitor item
+
+## v0.1.0
+
+- Initial camera prototype

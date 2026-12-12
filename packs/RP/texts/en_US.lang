@@ -1,3 +1,7 @@
 item.security_camera.monitor=Monitor Tablet
 tile.security_camera:camera_black.name=Black Security Camera
 tile.security_camera:camera_white.name=White Security Camera
+item.security_camera.remote_prev=Remote: Previous
+item.security_camera.remote_next=Remote: Next
+item.security_camera.remote_night=Remote: Night Vision
+item.security_camera.remote_exit=Remote: Exit

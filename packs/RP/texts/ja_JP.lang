@@ -1,3 +1,7 @@
 item.security_camera.monitor=監視モニター
 tile.security_camera:camera_black.name=黒防犯カメラ
 tile.security_camera:camera_white.name=白防犯カメラ
+item.security_camera.remote_prev=リモコン: 前へ
+item.security_camera.remote_next=リモコン: 次へ
+item.security_camera.remote_night=リモコン: 夜間
+item.security_camera.remote_exit=リモコン: 終了

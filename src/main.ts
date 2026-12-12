@@ -20,6 +20,16 @@ const CAMERA_BLACK = "security_camera:camera_black";
 const CAMERA_WHITE = "security_camera:camera_white";
 const CAMERA_BLOCKS = new Set([CAMERA_BLACK, CAMERA_WHITE]);
 const MONITOR_ITEM = "security_camera:monitor";
+const REMOTE_PREV = "security_camera:remote_prev";
+const REMOTE_NEXT = "security_camera:remote_next";
+const REMOTE_NIGHT = "security_camera:remote_night";
+const REMOTE_EXIT = "security_camera:remote_exit";
+const REMOTE_ITEMS = new Set([
+  REMOTE_PREV,
+  REMOTE_NEXT,
+  REMOTE_NIGHT,
+  REMOTE_EXIT,
+]);
 const STORAGE_KEY = "security_camera:cameras";
 const PREFIX = "§b[防犯カメラ]§r";
 const MAX_CAMERAS = 32;
@@ -48,7 +58,7 @@ interface ActiveView {
 
 const cameras = new Map<string, CameraInfo>();
 const activeViews = new Map<string, ActiveView>();
-const monitorCooldown = new Map<string, number>();
+const useCooldown = new Map<string, number>();
 
 function normalizeDimension(id: string): string {
   return id.replace(/^minecraft:/, "");
@@ -343,7 +353,7 @@ function enterCamera(player: Player, camera: CameraInfo): void {
 
   player.onScreenDisplay.setActionBar(
     `${PREFIX} 監視中: ${cameraName(camera)}（${facingLabel(camera.facing)}向き）` +
-      ` / モニターで操作`
+      ` / ホットバーのリモコンで操作`
   );
 }
 
@@ -523,17 +533,62 @@ function cycleCameraFacing(player: Player, block: Block): void {
   );
 }
 
-function handleMonitorUse(player: Player): void {
-  const now = system.currentTick;
-  if ((monitorCooldown.get(player.id) ?? -1000) > now - 10) return;
-  monitorCooldown.set(player.id, now);
+function toggleNightVision(player: Player): void {
+  const view = activeViews.get(player.id);
+  if (!view) return;
 
-  if (activeViews.has(player.id)) {
-    showCameraControl(player);
+  const camera = cameras.get(view.cameraKey);
+  if (!camera) return;
+
+  camera.nightVision = !camera.nightVision;
+  saveCameras();
+
+  view.nightVision = camera.nightVision;
+  if (camera.nightVision) applyNightVision(player);
+  else clearNightVision(player);
+
+  player.onScreenDisplay.setActionBar(
+    `${PREFIX} 夜間モード: ${camera.nightVision ? "ON" : "OFF"}`
+  );
+}
+
+function handleItemUse(player: Player, typeId: string): void {
+  const now = system.currentTick;
+  if ((useCooldown.get(player.id) ?? -1000) > now - 5) return;
+  useCooldown.set(player.id, now);
+
+  if (typeId === MONITOR_ITEM) {
+    if (activeViews.has(player.id)) {
+      showCameraControl(player);
+    } else {
+      system.run(() => showCameraList(player));
+    }
     return;
   }
 
-  system.run(() => showCameraList(player));
+  if (!REMOTE_ITEMS.has(typeId)) return;
+
+  if (!activeViews.has(player.id)) {
+    player.onScreenDisplay.setActionBar(
+      `${PREFIX} 監視中ではありません`
+    );
+    return;
+  }
+
+  switch (typeId) {
+    case REMOTE_PREV:
+      switchCamera(player, -1);
+      break;
+    case REMOTE_NEXT:
+      switchCamera(player, 1);
+      break;
+    case REMOTE_NIGHT:
+      toggleNightVision(player);
+      break;
+    case REMOTE_EXIT:
+      exitCamera(player);
+      break;
+  }
 }
 
 world.afterEvents.worldLoad.subscribe(() => {
@@ -581,8 +636,7 @@ world.afterEvents.playerBreakBlock.subscribe((event) => {
 });
 
 world.afterEvents.itemUse.subscribe((event) => {
-  if (event.itemStack.typeId !== MONITOR_ITEM) return;
-  handleMonitorUse(event.source);
+  handleItemUse(event.source, event.itemStack.typeId);
 });
 
 world.afterEvents.playerLeave.subscribe((event) => {
@@ -644,7 +698,18 @@ system.beforeEvents.startup.subscribe(
       "security_camera:monitor_use",
       {
         onUse: (event) => {
-          handleMonitorUse(event.source);
+          const typeId = event.itemStack?.typeId;
+          if (typeId) handleItemUse(event.source, typeId);
+        },
+      }
+    );
+
+    itemComponentRegistry.registerCustomComponent(
+      "security_camera:remote_use",
+      {
+        onUse: (event) => {
+          const typeId = event.itemStack?.typeId;
+          if (typeId) handleItemUse(event.source, typeId);
         },
       }
     );
