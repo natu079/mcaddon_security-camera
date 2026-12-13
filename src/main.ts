@@ -37,6 +37,8 @@ const STORAGE_KEY = "security_camera:cameras";
 const PREFIX = "§b[防犯カメラ]§r";
 const MAX_CAMERAS = 32;
 const VIEW_TIMEOUT_TICKS = 20 * 60;
+const NIGHT_VISION_DURATION_TICKS = 20 * 60;
+const NIGHT_VISION_REFRESH_TICKS = 20 * 10;
 const HOTBAR_STATE_KEY = "security_camera:hotbar_state";
 const CAMERA_PRESET = "security_camera:free";
 
@@ -287,7 +289,7 @@ function removeCamera(key: string): void {
 
 function applyNightVision(player: Player): void {
   try {
-    player.addEffect("night_vision", 20 * 10, {
+    player.addEffect("night_vision", NIGHT_VISION_DURATION_TICKS, {
       showParticles: false,
     });
   } catch {
@@ -1024,7 +1026,8 @@ system.runInterval(() => {
 
     if (view.nightVision) {
       try {
-        if (!player.getEffect("night_vision")) {
+        const effect = player.getEffect("night_vision");
+        if (!effect || effect.duration < NIGHT_VISION_REFRESH_TICKS) {
           applyNightVision(player);
         }
       } catch {

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.3
+
+- Night vision is refreshed before it expires, preventing flicker during camera view
+
 ## v1.3.0
 
 - Added a fifth hotbar remote: Menu
