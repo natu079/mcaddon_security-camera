@@ -8,7 +8,9 @@ Minecraft のアドオン共有サイトにアップロードするための一�
 - `security-camera_v1.0.0_BP.mcpack` — BP 単体
 - `security-camera_v1.0.0_RP.mcpack` — RP 単体
 - `pack_icon_512.png` — サイトのプロジェクト画像用
+- `mcpedl_thumbnail_720x340.png` — MCPEDL 同期用サムネイル（画像タイトルを `MCPEDL` にする）
 - `description-ja.txt` / `description-en.txt` — 説明文
+- `submission.md` — CurseForge / MCPEDL の投稿手順とコピペ用テキスト
 
 Minecraft 内で表示されるアドオンアイコンは、パック内の `pack_icon.png` です。
 この v1.0.0 には新しいカメラ＋モニターのアイコンが入っています。
