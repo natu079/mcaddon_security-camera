@@ -11,6 +11,7 @@ Minecraft のアドオン共有サイトにアップロードするための一�
 - `mcpedl_thumbnail_720x340.png` — MCPEDL 同期用サムネイル（画像タイトルを `MCPEDL` にする）
 - `description-ja.txt` / `description-en.txt` — 説明文
 - `submission.md` — CurseForge / MCPEDL の投稿手順とコピペ用テキスト
+- `screenshots/` — 掲載用スクリーンショット8枚（番号順に並べる）
 
 Minecraft 内で表示されるアドオンアイコンは、パック内の `pack_icon.png` です。
 この v1.0.0 には新しいカメラ＋モニターのアイコンが入っています。
