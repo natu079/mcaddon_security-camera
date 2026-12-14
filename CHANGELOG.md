@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.4
+
+- New pack icon featuring the black/white security camera and monitor
+
 ## v1.3.3
 
 - Night vision is refreshed before it expires, preventing flicker during camera view

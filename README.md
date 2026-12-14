@@ -1,5 +1,7 @@
 # Security Camera
 
+![Security Camera icon](art/pack_icon_512.png)
+
 Minecraft 統合版（Bedrock Edition）の防犯カメラアドオンです。
 **黒防犯カメラ・白防犯カメラ・監視モニターの3つ**で構成しています。
 カメラブロックを設置し、監視モニターから選ぶと、そのカメラの位置・向きに視点が切り替わります。
