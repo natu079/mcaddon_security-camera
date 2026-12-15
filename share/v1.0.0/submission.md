@@ -1,5 +1,16 @@
 # Security Camera v1.0.0 公開手順（MCPEDL / CurseForge）
 
+## 公開状況（2026-12-15）
+
+- CurseForge プロジェクト作成済み: **Security Camera**
+  - 管理画面: https://authors.curseforge.com/#/projects/1876807
+  - slug: `security-camera`
+  - ファイル: `Security Camera v1.0.0`（Release / 26.70）— アップロード済み、モデレーション審査待ち
+  - 画像: スクリーンショット8枚 + MCPEDL サムネイル（タイトル `MCPEDL`）
+  - ライセンス: MIT / Allow distribution to 3rd party
+- 公開 URL（承認後）: https://www.curseforge.com/minecraft-bedrock/addons/security-camera
+- MCPEDL 同期 URL（承認後）: https://mcpedl.com/security-camera/
+
 ## 先に知っておくこと
 
 現在の MCPEDL は **CurseForge からプロジェクトを同期する方式**です。
