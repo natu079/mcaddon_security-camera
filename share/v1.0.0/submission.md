@@ -1,15 +1,17 @@
 # Security Camera v1.0.0 公開手順（MCPEDL / CurseForge）
 
-## 公開状況（2026-12-15）
+## 公開状況（2026-12-16）
 
-- CurseForge プロジェクト作成済み: **Security Camera**
+- CurseForge: **公開済み**
+  - 公開 URL: https://www.curseforge.com/minecraft-bedrock/addons/security-camera
   - 管理画面: https://authors.curseforge.com/#/projects/1876807
   - slug: `security-camera`
-  - ファイル: `Security Camera v1.0.0`（Release / 26.70）— アップロード済み、モデレーション審査待ち
+  - ファイル: `Security Camera v1.0.0`（Release / 26.70）— Approved
   - 画像: スクリーンショット8枚 + MCPEDL サムネイル（タイトル `MCPEDL`）
   - ライセンス: MIT / Allow distribution to 3rd party
-- 公開 URL（承認後）: https://www.curseforge.com/minecraft-bedrock/addons/security-camera
-- MCPEDL 同期 URL（承認後）: https://mcpedl.com/security-camera/
+- MCPEDL: 同期待ち（2026-12-16 時点で未公開）
+  - 同期 URL: https://mcpedl.com/security-camera/
+- 自動監視: 1時間ごとに CurseForge 公開ページ・管理画面・MCPEDL を確認し、変更時のみ Discord Webhook に通知
 
 ## 先に知っておくこと
 
