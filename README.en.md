@@ -18,7 +18,7 @@ A Minecraft Bedrock Edition add-on for building a camera surveillance network.
   - Camera name
   - Night vision mode
 - Use the monitor to open the camera list and switch to that camera's viewpoint
-- While viewing, the hotbar is automatically replaced with four remotes:
+- While viewing, the hotbar is automatically replaced with five remotes:
   - Slot 1: Previous camera
   - Slot 2: Next camera
   - Slot 3: Night vision toggle
@@ -37,7 +37,7 @@ A Minecraft Bedrock Edition add-on for building a camera surveillance network.
 | White Security Camera | Camera block with a white housing |
 | Monitor Tablet | Opens the camera list and control screen |
 
-The four remotes are granted automatically during monitoring and are not craftable.
+The five remotes are granted automatically during monitoring and are not craftable.
 
 ## Recipes
 
