@@ -10,17 +10,40 @@
   "cardText": "防犯カメラと監視モニターで、ワールドを見守るアドオン。",
   "description": "黒・白の防犯カメラと監視モニターを追加するアドオンです。カメラを設置して、モニターから視点を切り替えられます。カメラの向きは6方向に変更でき、名前や夜間モードも設定できます。",
   "facts": [
-    { "label": "公開", "value": "2026.12" },
-    { "label": "バージョン", "value": "1.0.0" },
-    { "label": "担当", "value": "企画・実装" },
-    { "label": "構成", "value": "TypeScript / Minecraft Bedrock Script API" },
-    { "label": "配信", "value": "CurseForge / GitHub" }
+    {
+      "label": "公開",
+      "value": "2026.12"
+    },
+    {
+      "label": "バージョン",
+      "value": "1.0.0"
+    },
+    {
+      "label": "担当",
+      "value": "企画・実装"
+    },
+    {
+      "label": "構成",
+      "value": "TypeScript / Minecraft Bedrock Script API"
+    },
+    {
+      "label": "配信",
+      "value": "CurseForge / クラフターズコロニー / AORIN / GitHub"
+    }
   ],
   "links": [
     {
       "label": "CurseForge で見る",
       "url": "https://www.curseforge.com/minecraft-bedrock/addons/security-camera",
       "primary": true
+    },
+    {
+      "label": "クラフターズコロニーで見る",
+      "url": "https://minecraft-mcworld.com/282624/"
+    },
+    {
+      "label": "AORIN で見る",
+      "url": "https://aorin.net/v/Security-Camera-t5rF/"
     },
     {
       "label": "GitHub で見る",
@@ -30,11 +53,26 @@
   "images": {
     "icon": "art/pack_icon_512.png",
     "screenshots": [
-      { "src": "share/v1.0.0/screenshots/01-cameras.jpg", "alt": "黒と白の防犯カメラ" },
-      { "src": "share/v1.0.0/screenshots/05-camera-list.jpg", "alt": "監視モニターのカメラ一覧" },
-      { "src": "share/v1.0.0/screenshots/06-camera-view.jpg", "alt": "カメラ視点の監視画面" },
-      { "src": "share/v1.0.0/screenshots/07-night-vision.jpg", "alt": "夜間モードの表示" },
-      { "src": "share/v1.0.0/screenshots/08-controls.jpg", "alt": "監視コントロール画面" }
+      {
+        "src": "share/v1.0.0/screenshots/01-cameras.jpg",
+        "alt": "黒と白の防犯カメラ"
+      },
+      {
+        "src": "share/v1.0.0/screenshots/05-camera-list.jpg",
+        "alt": "監視モニターのカメラ一覧"
+      },
+      {
+        "src": "share/v1.0.0/screenshots/06-camera-view.jpg",
+        "alt": "カメラ視点の監視画面"
+      },
+      {
+        "src": "share/v1.0.0/screenshots/07-night-vision.jpg",
+        "alt": "夜間モードの表示"
+      },
+      {
+        "src": "share/v1.0.0/screenshots/08-controls.jpg",
+        "alt": "監視コントロール画面"
+      }
     ]
   }
 }
