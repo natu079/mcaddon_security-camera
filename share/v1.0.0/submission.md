@@ -11,8 +11,7 @@
   - ライセンス: MIT / Allow distribution to 3rd party
 - クラフターズコロニー: **公開済み** — https://minecraft-mcworld.com/282624/
 - AORIN: **公開済み** — https://aorin.net/v/Security-Camera-t5rF/
-- MCPEDL: 同期待ち（2026-12-17 時点で未公開）
-  - 同期 URL: https://mcpedl.com/security-camera/
+- MCPEDL: **公開済み** — https://mcpedl.com/security-camera/
 - 自動監視: 1時間ごとに CurseForge 公開ページ・管理画面・MCPEDL を確認し、変更時のみ Discord Webhook に通知
 
 ## 先に知っておくこと
