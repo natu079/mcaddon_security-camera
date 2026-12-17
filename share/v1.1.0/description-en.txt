@@ -1,0 +1,15 @@
+Build a monitoring network with black and white security cameras plus a monitor tablet.
+
+Features:
+- Black and white camera blocks
+- Click a camera to cycle its facing direction (north, east, south, west, up, down)
+- The lens is shown only on the selected face
+- Hold the monitor and click a camera to set its name and night vision mode
+- Open the camera list from the monitor and switch to that camera's viewpoint
+- While viewing, the hotbar is automatically replaced with five remotes (previous / next / night vision / exit / menu) and restored on exit
+- Camera names, night vision, and up to 32 cameras are saved
+- In-game text automatically switches between Japanese and English based on your Minecraft language setting
+
+Notes:
+- No image files are saved. Use your device's screenshot feature.
+- Camera view ends automatically after 60 seconds.

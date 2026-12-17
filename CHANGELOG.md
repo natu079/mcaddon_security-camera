@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.1.0
+
+Language support update.
+
+- Auto-detect the player's Minecraft language: Japanese (`ja_*`) uses Japanese, all other locales use English
+- Localized all in-game text: action bars, messages, monitor camera list, monitoring controls, camera settings, and command feedback
+- Localized command descriptions and `/security_camera:list` output
+- Japanese and English item names continue to use the resource pack language files
+- Added unit tests for locale detection and message formatting
+
 ## v1.0.0
 
 First public release.

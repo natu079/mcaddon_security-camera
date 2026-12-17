@@ -12,10 +12,13 @@ import {
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import type {
   Block,
+  CustomCommandOrigin,
   EntityInventoryComponent,
   Vector2,
   Vector3,
 } from "@minecraft/server";
+import { langOfPlayer, t } from "./i18n";
+import type { Lang } from "./i18n";
 
 const CAMERA_BLACK = "security_camera:camera_black";
 const CAMERA_WHITE = "security_camera:camera_white";
@@ -34,7 +37,6 @@ const REMOTE_ITEMS = new Set([
   REMOTE_MENU,
 ]);
 const STORAGE_KEY = "security_camera:cameras";
-const PREFIX = "§b[防犯カメラ]§r";
 const MAX_CAMERAS = 32;
 const VIEW_TIMEOUT_TICKS = 20 * 60;
 const NIGHT_VISION_DURATION_TICKS = 20 * 60;
@@ -44,6 +46,15 @@ const CAMERA_PRESET = "security_camera:free";
 
 const FACINGS = ["north", "east", "south", "west", "up", "down"] as const;
 type Facing = (typeof FACINGS)[number];
+
+const FACING_MESSAGE_KEYS = {
+  north: "facing_north",
+  east: "facing_east",
+  south: "facing_south",
+  west: "facing_west",
+  up: "facing_up",
+  down: "facing_down",
+} as const;
 
 interface CameraInfo {
   dimension: string;
@@ -141,21 +152,13 @@ function rotationOfFacing(facing: Facing): Vector2 {
   }
 }
 
-function facingLabel(facing: Facing): string {
-  switch (facing) {
-    case "north":
-      return "北";
-    case "south":
-      return "南";
-    case "east":
-      return "東";
-    case "west":
-      return "西";
-    case "up":
-      return "上";
-    case "down":
-      return "下";
-  }
+function facingLabel(facing: Facing, lang: Lang): string {
+  return t(lang, FACING_MESSAGE_KEYS[facing]);
+}
+
+function langOfOrigin(origin: CustomCommandOrigin): Lang {
+  const entity = origin.sourceEntity;
+  return entity instanceof Player ? langOfPlayer(entity) : "en";
 }
 
 function getHeldItemType(player: Player): string | undefined {
@@ -165,15 +168,15 @@ function getHeldItemType(player: Player): string | undefined {
   return inventory?.container?.getItem(player.selectedSlotIndex)?.typeId;
 }
 
-function cameraName(camera: CameraInfo): string {
-  return camera.name?.trim() || "カメラ";
+function cameraName(camera: CameraInfo, lang: Lang): string {
+  return camera.name?.trim() || t(lang, "default_camera_name");
 }
 
-function cameraLabel(camera: CameraInfo): string {
+function cameraLabel(camera: CameraInfo, lang: Lang): string {
   return (
-    `§e${cameraName(camera)} §7(${camera.x}, ${camera.y}, ${camera.z}) ` +
-    `§8[${facingLabel(camera.facing)}]` +
-    (camera.nightVision ? " §b夜間" : "")
+    `§e${cameraName(camera, lang)} §7(${camera.x}, ${camera.y}, ${camera.z}) ` +
+    `§8[${facingLabel(camera.facing, lang)}]` +
+    (camera.nightVision ? ` §b${t(lang, "night_badge")}` : "")
   );
 }
 
@@ -254,9 +257,12 @@ function addCamera(block: Block, facing: Facing, player?: Player): void {
   const existing = cameras.get(key);
 
   if (!existing && cameras.size >= MAX_CAMERAS) {
-    player?.sendMessage(
-      `${PREFIX} §cカメラの上限（${MAX_CAMERAS}台）に達しています。`
-    );
+    if (player) {
+      const lang = langOfPlayer(player);
+      player.sendMessage(
+        `${t(lang, "prefix")} ${t(lang, "camera_limit", { max: MAX_CAMERAS })}`
+      );
+    }
     return;
   }
 
@@ -271,9 +277,12 @@ function addCamera(block: Block, facing: Facing, player?: Player): void {
   });
   saveCameras();
 
-  player?.onScreenDisplay.setActionBar(
-    `${PREFIX} カメラを登録しました（向き: ${facingLabel(facing)}）`
-  );
+  if (player) {
+    const lang = langOfPlayer(player);
+    player.onScreenDisplay.setActionBar(
+      `${t(lang, "prefix")} ${t(lang, "camera_registered", { facing: facingLabel(facing, lang) })}`
+    );
+  }
 }
 
 function removeCamera(key: string): void {
@@ -389,7 +398,8 @@ function withdrawHotbar(player: Player): HotbarWithdrawResult {
 
   const container = getInventoryContainer(player);
   if (!container) {
-    player.sendMessage(`${PREFIX} §cインベントリを読み取れません。`);
+    const lang = langOfPlayer(player);
+    player.sendMessage(`${t(lang, "prefix")} ${t(lang, "inventory_read_error")}`);
     return "error";
   }
 
@@ -517,9 +527,8 @@ function forceExitCamera(player: Player): void {
 
   console.log(`[SecurityCamera] force exit: ${player.name}`);
 
-  player.onScreenDisplay.setActionBar(
-    `${PREFIX} カメラ視点を強制解除しました`
-  );
+  const lang = langOfPlayer(player);
+  player.onScreenDisplay.setActionBar(`${t(lang, "prefix")} ${t(lang, "force_exit_done")}`);
 }
 
 function exitCamera(player: Player, notify = true): void {
@@ -554,7 +563,8 @@ function exitCamera(player: Player, notify = true): void {
   });
 
   if (notify) {
-    player.onScreenDisplay.setActionBar(`${PREFIX} 監視を終了しました`);
+    const lang = langOfPlayer(player);
+    player.onScreenDisplay.setActionBar(`${t(lang, "prefix")} ${t(lang, "exit_done")}`);
   }
 }
 
@@ -595,12 +605,17 @@ function setCameraView(
     nightVision: camera.nightVision,
   });
 
+  const lang = langOfPlayer(player);
   const controlHint = hotbarSnapshots.has(player.id)
-    ? " / 1:前 2:次 3:夜間 4:終了 5:メニュー"
-    : " / モニターの操作画面で切替";
+    ? t(lang, "hint_hotbar")
+    : t(lang, "hint_monitor");
 
   player.onScreenDisplay.setActionBar(
-    `${PREFIX} 監視中: ${cameraName(camera)}（${facingLabel(camera.facing)}向き）` +
+    `${t(lang, "prefix")} ` +
+      t(lang, "watching", {
+        name: cameraName(camera, lang),
+        facing: facingLabel(camera.facing, lang),
+      }) +
       controlHint
   );
 }
@@ -612,8 +627,9 @@ function enterCamera(player: Player, camera: CameraInfo): void {
     try {
       setCameraView(player, camera, existing);
     } catch (error) {
+      const lang = langOfPlayer(player);
       player.sendMessage(
-        `${PREFIX} §cカメラを切り替えられませんでした: ${error}`
+        `${t(lang, "prefix")} ${t(lang, "switch_failed", { error: String(error) })}`
       );
     }
     return;
@@ -622,18 +638,17 @@ function enterCamera(player: Player, camera: CameraInfo): void {
   const withdrawResult = withdrawHotbar(player);
   if (withdrawResult === "error") return;
   if (withdrawResult === "no_space") {
-    player.sendMessage(
-      `${PREFIX} §eインベントリの空きが足りないため、` +
-        `ホットバーは変更せず、モニターの操作画面で切り替えます。`
-    );
+    const lang = langOfPlayer(player);
+    player.sendMessage(`${t(lang, "prefix")} ${t(lang, "no_space_notice")}`);
   }
 
   try {
     setCameraView(player, camera);
   } catch (error) {
     restoreHotbar(player);
+    const lang = langOfPlayer(player);
     player.sendMessage(
-      `${PREFIX} §cカメラを切り替えられませんでした: ${error}`
+      `${t(lang, "prefix")} ${t(lang, "switch_failed", { error: String(error) })}`
     );
     return;
   }
@@ -672,28 +687,29 @@ function switchCamera(player: Player, offset: number): void {
 }
 
 function showCameraList(player: Player): void {
+  const lang = langOfPlayer(player);
   const list = camerasInDimension(
     normalizeDimension(player.dimension.id)
   ).slice(0, 20);
 
   const form = new ActionFormData()
-    .title("監視モニター")
+    .title(t(lang, "monitor_title"))
     .body(
       list.length > 0
-        ? "監視するカメラを選んでください。"
-        : "このディメンションにカメラがありません。\n防犯カメラを設置してください。"
+        ? t(lang, "monitor_body_select")
+        : t(lang, "monitor_body_empty")
     );
 
   for (const camera of list) {
-    form.button(cameraLabel(camera));
+    form.button(cameraLabel(camera, lang));
   }
 
   if (list.length === 0) {
-    form.button("閉じる");
+    form.button(t(lang, "close"));
   }
 
   const forceIndex = list.length === 0 ? 1 : list.length;
-  form.button("§c強制解除（カメラ視点を戻す）");
+  form.button(t(lang, "force_exit_button"));
 
   form.show(player).then((response) => {
     if (response.canceled || response.selection === undefined) return;
@@ -723,19 +739,23 @@ function showCameraControl(player: Player): void {
     return;
   }
 
-  const list = camerasInDimension(camera.dimension);
+  const lang = langOfPlayer(player);
+  const nightState = camera.nightVision ? "§bON" : "§7OFF";
   const form = new ActionFormData()
-    .title("監視コントロール")
+    .title(t(lang, "control_title"))
     .body(
-      `現在: ${cameraLabel(camera)}\n` +
-        `夜間モード: ${camera.nightVision ? "§bON" : "§7OFF"}`
+      t(lang, "control_current", { camera: cameraLabel(camera, lang) }) +
+        "\n" +
+        t(lang, "night_mode_label", { state: nightState })
     )
-    .button("前のカメラ")
-    .button("次のカメラ")
-    .button(`夜間モード: ${camera.nightVision ? "OFF にする" : "ON にする"}`)
-    .button("監視を終了")
-    .button("§c強制解除")
-    .button("閉じる");
+    .button(t(lang, "control_prev"))
+    .button(t(lang, "control_next"))
+    .button(
+      t(lang, camera.nightVision ? "control_night_turn_off" : "control_night_turn_on")
+    )
+    .button(t(lang, "control_exit"))
+    .button(t(lang, "control_force"))
+    .button(t(lang, "close"));
 
   form.show(player).then((response) => {
     if (response.canceled || response.selection === undefined) return;
@@ -788,15 +808,20 @@ function showCameraSettings(player: Player, block: Block): void {
   if (!camera) return;
 
   const current = camera;
+  const lang = langOfPlayer(player);
   const form = new ModalFormData()
-    .title("カメラ設定")
-    .textField("カメラ名", "例: 玄関", {
-      defaultValue: current.name ?? "",
-    })
-    .toggle("夜間モード", {
+    .title(t(lang, "settings_title"))
+    .textField(
+      t(lang, "settings_name_label"),
+      t(lang, "settings_name_placeholder"),
+      {
+        defaultValue: current.name ?? "",
+      }
+    )
+    .toggle(t(lang, "settings_night_label"), {
       defaultValue: current.nightVision,
     })
-    .submitButton("保存");
+    .submitButton(t(lang, "settings_save"));
 
   form.show(player).then((response) => {
     if (response.canceled || !response.formValues) return;
@@ -813,9 +838,8 @@ function showCameraSettings(player: Player, block: Block): void {
       else clearNightVision(player);
     }
 
-    player.onScreenDisplay.setActionBar(
-      `${PREFIX} 設定を保存しました`
-    );
+    const lang = langOfPlayer(player);
+    player.onScreenDisplay.setActionBar(`${t(lang, "prefix")} ${t(lang, "settings_saved")}`);
   }).catch((error) => {
     console.warn(`[SecurityCamera] settings form error: ${error}`);
   });
@@ -838,8 +862,13 @@ function cycleCameraFacing(player: Player, block: Block): void {
   setBlockFacing(block, next);
   saveCameras();
 
+  const lang = langOfPlayer(player);
   player.onScreenDisplay.setActionBar(
-    `${PREFIX} ${cameraName(camera)} の向きを ${facingLabel(next)} に変更`
+    `${t(lang, "prefix")} ` +
+      t(lang, "turned_facing", {
+        name: cameraName(camera, lang),
+        facing: facingLabel(next, lang),
+      })
   );
 }
 
@@ -863,8 +892,10 @@ function toggleNightVision(player: Player): void {
     // ignore
   }
 
+  const lang = langOfPlayer(player);
   player.onScreenDisplay.setActionBar(
-    `${PREFIX} 夜間モード: ${camera.nightVision ? "ON" : "OFF"}`
+    `${t(lang, "prefix")} ` +
+      t(lang, "night_vision_status", { state: camera.nightVision ? "ON" : "OFF" })
   );
 }
 
@@ -894,9 +925,8 @@ function handleItemUse(player: Player, typeId: string): void {
   }
 
   if (!activeViews.has(player.id)) {
-    player.onScreenDisplay.setActionBar(
-      `${PREFIX} 監視中ではありません`
-    );
+    const lang = langOfPlayer(player);
+    player.onScreenDisplay.setActionBar(`${t(lang, "prefix")} ${t(lang, "not_monitoring")}`);
     return;
   }
 
@@ -1089,7 +1119,7 @@ system.beforeEvents.startup.subscribe(
     customCommandRegistry.registerCommand(
       {
         name: "security_camera:add",
-        description: "実行者が見ている位置にカメラを登録します",
+        description: "Register the camera at the block you are looking at",
         permissionLevel: CommandPermissionLevel.GameDirectors,
         cheatsRequired: true,
         mandatoryParameters: [
@@ -1102,9 +1132,10 @@ system.beforeEvents.startup.subscribe(
         if (!(player instanceof Player)) {
           return {
             status: CustomCommandStatus.Failure,
-            message: "プレイヤーから実行してください",
+            message: t("en", "cmd_player_only"),
           };
         }
+        const lang = langOfPlayer(player);
 
         const block = player.dimension.getBlock({
           x: Math.floor(point.x),
@@ -1114,7 +1145,7 @@ system.beforeEvents.startup.subscribe(
         if (!block || !isCameraBlock(block.typeId)) {
           return {
             status: CustomCommandStatus.Failure,
-            message: "その位置に防犯カメラがありません",
+            message: t(lang, "cmd_no_camera"),
           };
         }
 
@@ -1143,7 +1174,7 @@ system.beforeEvents.startup.subscribe(
     customCommandRegistry.registerCommand(
       {
         name: "security_camera:add_at",
-        description: "座標と向きを指定してカメラを登録します",
+        description: "Register a camera at coordinates with yaw and pitch",
         permissionLevel: CommandPermissionLevel.GameDirectors,
         cheatsRequired: true,
         mandatoryParameters: [
@@ -1164,7 +1195,7 @@ system.beforeEvents.startup.subscribe(
         if (!block || !isCameraBlock(block.typeId)) {
           return {
             status: CustomCommandStatus.Failure,
-            message: "その位置に防犯カメラがありません",
+            message: t(langOfOrigin(origin), "cmd_no_camera"),
           };
         }
 
@@ -1200,7 +1231,7 @@ system.beforeEvents.startup.subscribe(
     customCommandRegistry.registerCommand(
       {
         name: "security_camera:name",
-        description: "カメラに名前を設定します",
+        description: "Set a camera's name",
         permissionLevel: CommandPermissionLevel.GameDirectors,
         cheatsRequired: true,
         mandatoryParameters: [
@@ -1234,7 +1265,7 @@ system.beforeEvents.startup.subscribe(
     customCommandRegistry.registerCommand(
       {
         name: "security_camera:night",
-        description: "カメラの夜間モードを切り替えます",
+        description: "Set a camera's night vision mode",
         permissionLevel: CommandPermissionLevel.GameDirectors,
         cheatsRequired: true,
         mandatoryParameters: [
@@ -1267,7 +1298,7 @@ system.beforeEvents.startup.subscribe(
     customCommandRegistry.registerCommand(
       {
         name: "security_camera:restore_hotbar",
-        description: "退避したホットバーを復元します",
+        description: "Restore a stashed hotbar",
         permissionLevel: CommandPermissionLevel.Any,
         cheatsRequired: false,
       },
@@ -1276,21 +1307,22 @@ system.beforeEvents.startup.subscribe(
         if (!(player instanceof Player)) {
           return {
             status: CustomCommandStatus.Failure,
-            message: "プレイヤーから実行してください",
+            message: t("en", "cmd_player_only"),
           };
         }
+        const lang = langOfPlayer(player);
 
         if (!hotbarSnapshots.has(player.id)) {
           return {
             status: CustomCommandStatus.Success,
-            message: "復元するホットバーはありません",
+            message: t(lang, "cmd_no_hotbar"),
           };
         }
 
         restoreHotbar(player);
         return {
           status: CustomCommandStatus.Success,
-          message: "ホットバーを復元しました",
+          message: t(lang, "cmd_hotbar_restored"),
         };
       }
     );
@@ -1298,21 +1330,23 @@ system.beforeEvents.startup.subscribe(
     customCommandRegistry.registerCommand(
       {
         name: "security_camera:list",
-        description: "登録済みカメラを表示します",
+        description: "List registered cameras",
         permissionLevel: CommandPermissionLevel.Any,
         cheatsRequired: false,
       },
       (origin) => {
+        const lang = langOfOrigin(origin);
         const text =
           [...cameras.values()]
             .map(
               (camera) =>
-                `${cameraName(camera)} (${camera.x},${camera.y},${camera.z}) ` +
-                `${camera.facing}${camera.nightVision ? " night" : ""}`
+                `${cameraName(camera, lang)} (${camera.x},${camera.y},${camera.z}) ` +
+                `${facingLabel(camera.facing, lang)}` +
+                `${camera.nightVision ? t(lang, "cmd_list_night_suffix") : ""}`
             )
-            .join(" | ") || "なし";
+            .join(" | ") || t(lang, "cmd_list_empty");
         if (origin.sourceEntity instanceof Player) {
-          origin.sourceEntity.sendMessage(`${PREFIX} ${text}`);
+          origin.sourceEntity.sendMessage(`${t(lang, "prefix")} ${text}`);
         } else {
           console.log(`[SecurityCamera] ${text}`);
         }
@@ -1323,7 +1357,7 @@ system.beforeEvents.startup.subscribe(
     customCommandRegistry.registerCommand(
       {
         name: "security_camera:exit",
-        description: "カメラ監視を終了します",
+        description: "Stop camera monitoring",
         permissionLevel: CommandPermissionLevel.Any,
         cheatsRequired: false,
       },

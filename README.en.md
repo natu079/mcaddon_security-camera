@@ -2,6 +2,15 @@
 
 A Minecraft Bedrock Edition add-on for building a camera surveillance network.
 
+## Language support
+
+In-game messages, action bars, menus, and command feedback automatically follow the player's Minecraft language setting:
+
+- Japanese (`ja_JP` and other `ja_*` locales): Japanese
+- All other locales: English
+
+Item and block names use the resource pack language files (`ja_JP.lang` / `en_US.lang`).
+
 ## Installation
 
 1. Download `security-camera_vX.Y.Z.mcaddon` from Releases and open it.
@@ -87,6 +96,8 @@ I C I
 - Camera view ends automatically after 60 seconds.
 - At least 9 free main-inventory slots are required to start monitoring, because the hotbar is moved there temporarily.
 - The camera block is interactive, so sneaking is required when placing blocks on or next to it.
+- Command descriptions are shown in English.
+- In-game text supports Japanese and English (automatic by client locale).
 
 ## Build
 
