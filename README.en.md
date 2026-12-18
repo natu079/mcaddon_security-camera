@@ -36,8 +36,9 @@ Item and block names use the resource pack language files (`ja_JP.lang` / `en_US
 - The original hotbar items are moved to the main inventory and restored on exit
 - The menu remote opens controls including a force-exit button
 - Camera view ends automatically after 60 seconds
-- Up to 64 cameras are saved per world
-- The camera list is paginated (8 cameras per page) with previous/next page buttons
+- Up to 64 cameras are saved per world (up from the previous 20-camera monitor-list limit)
+- The camera list is paginated (8 cameras per page) with Previous page / Next page buttons
+- Exiting a camera view briefly retries resetting the player camera automatically to prevent rare stuck camera perspectives (force exit from the remote remains available)
 
 ## Items
 

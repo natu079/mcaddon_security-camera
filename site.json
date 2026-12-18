@@ -3,12 +3,12 @@
   "title": "Security Camera",
   "category": "Minecraft Addon",
   "collection": "minecraft-addons",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "released": "2026.12",
   "status": "公開中",
   "stamp": "Live",
-  "cardText": "防犯カメラと監視モニターで、ワールドを見守るアドオン。 日本語／英語の自動切替に対応。",
-  "description": "黒・白の防犯カメラと監視モニターを追加するアドオンです。カメラを設置して、モニターから視点を切り替えられます。カメラの向きは6方向に変更でき、名前や夜間モードも設定できます。ゲーム内表示は日本語／英語に自動対応します。",
+  "cardText": "防犯カメラと監視モニターで、ワールドを見守るアドオン。最大64台＆ページ切替、日本語／英語の自動切替に対応。",
+  "description": "黒・白の防犯カメラと監視モニターを追加するアドオンです。カメラを設置して、モニターから視点を切り替えられます。カメラの向きは6方向に変更でき、名前や夜間モードも設定できます。カメラは最大64台まで登録でき、一覧は1ページ8台でページ切り替えできます（以前の一覧上限20台から拡張）。ゲーム内表示は日本語／英語に自動対応します。",
   "facts": [
     {
       "label": "公開",
@@ -16,7 +16,7 @@
     },
     {
       "label": "バージョン",
-      "value": "1.1.0"
+      "value": "1.2.0"
     },
     {
       "label": "担当",
@@ -58,24 +58,28 @@
     "icon": "art/pack_icon_512.png",
     "screenshots": [
       {
-        "src": "share/v1.1.0/screenshots/01-cameras.jpg",
+        "src": "share/v1.2.0/screenshots/01-cameras.jpg",
         "alt": "黒と白の防犯カメラ"
       },
       {
-        "src": "share/v1.1.0/screenshots/05-camera-list.jpg",
+        "src": "share/v1.2.0/screenshots/05-camera-list.jpg",
         "alt": "監視モニターのカメラ一覧"
       },
       {
-        "src": "share/v1.1.0/screenshots/06-camera-view.jpg",
+        "src": "share/v1.2.0/screenshots/06-camera-view.jpg",
         "alt": "カメラ視点の監視画面"
       },
       {
-        "src": "share/v1.1.0/screenshots/07-night-vision.jpg",
+        "src": "share/v1.2.0/screenshots/07-night-vision.jpg",
         "alt": "夜間モードの表示"
       },
       {
-        "src": "share/v1.1.0/screenshots/08-controls.jpg",
+        "src": "share/v1.2.0/screenshots/08-controls.jpg",
         "alt": "監視コントロール画面"
+      },
+      {
+        "src": "share/v1.2.0/screenshots/09-64-cameras.jpg",
+        "alt": "64台のカメラと8ページのカメラ一覧"
       }
     ]
   }
