@@ -8,6 +8,7 @@ Camera capacity and list navigation update (test build, not published yet).
 - Added pagination to the monitor camera list: 8 cameras per page with Previous page / Next page buttons
 - Added page indicator (current page, total pages, total cameras)
 - Added unit tests for page count and page clamping
+- Added a camera-reset watchdog that retries player.camera.clear() briefly after exiting a view to prevent rare stuck camera perspectives
 - Localized the new pagination UI in Japanese and English
 
 ## v1.1.0

@@ -40,6 +40,7 @@ const REMOTE_ITEMS = new Set([
 const STORAGE_KEY = "security_camera:cameras";
 const MAX_CAMERAS = 64;
 const CAMERA_LIST_PAGE_SIZE = 8;
+const CAMERA_RESET_RETRY_TICKS = 60;
 const VIEW_TIMEOUT_TICKS = 20 * 60;
 const NIGHT_VISION_DURATION_TICKS = 20 * 60;
 const NIGHT_VISION_REFRESH_TICKS = 20 * 10;
@@ -88,8 +89,41 @@ interface HotbarSnapshot {
 
 const cameras = new Map<string, CameraInfo>();
 const activeViews = new Map<string, ActiveView>();
+const pendingCameraResets = new Map<string, number>();
 const useCooldown = new Map<string, number>();
 const hotbarSnapshots = new Map<string, HotbarSnapshot>();
+
+function restoreCameraInput(player: Player): void {
+  try {
+    player.inputPermissions.setPermissionCategory(
+      InputPermissionCategory.Camera,
+      true
+    );
+  } catch {
+    // ignore
+  }
+}
+
+function safeClearCamera(player: Player): void {
+  try {
+    player.camera.clear();
+  } catch {
+    // ignore; retried by the pending-reset watchdog
+  }
+}
+
+/** Immediately return the player's camera and keep retrying for a short time if needed. */
+function clearPlayerCamera(player: Player, scheduleRetry = false): void {
+  if (activeViews.has(player.id)) return;
+  restoreCameraInput(player);
+  safeClearCamera(player);
+  if (scheduleRetry) {
+    pendingCameraResets.set(
+      player.id,
+      system.currentTick + CAMERA_RESET_RETRY_TICKS
+    );
+  }
+}
 
 function normalizeDimension(id: string): string {
   return id.replace(/^minecraft:/, "");
@@ -499,31 +533,14 @@ function restoreHotbar(player: Player): void {
 
 function forceExitCamera(player: Player): void {
   activeViews.delete(player.id);
-
-  try {
-    player.inputPermissions.setPermissionCategory(
-      InputPermissionCategory.Camera,
-      true
-    );
-  } catch {
-    // ignore
-  }
-  try {
-    player.camera.clear();
-  } catch {
-    // ignore
-  }
+  clearPlayerCamera(player, true);
 
   clearNightVision(player);
   restoreHotbar(player);
 
   system.run(() => {
     if (activeViews.has(player.id)) return;
-    try {
-      player.camera.clear();
-    } catch {
-      // ignore
-    }
+    clearPlayerCamera(player, true);
     restoreHotbar(player);
   });
 
@@ -536,31 +553,14 @@ function forceExitCamera(player: Player): void {
 function exitCamera(player: Player, notify = true): void {
   const view = activeViews.get(player.id);
   activeViews.delete(player.id);
-
-  try {
-    player.inputPermissions.setPermissionCategory(
-      InputPermissionCategory.Camera,
-      true
-    );
-  } catch {
-    // ignore
-  }
-  try {
-    player.camera.clear();
-  } catch {
-    // ignore
-  }
+  clearPlayerCamera(player, true);
 
   if (view?.nightVision) clearNightVision(player);
 
   // リモコン使用イベントの完了後にホットバーを戻す
   system.run(() => {
     if (activeViews.has(player.id)) return;
-    try {
-      player.camera.clear();
-    } catch {
-      // ignore
-    }
+    clearPlayerCamera(player, true);
     restoreHotbar(player);
   });
 
@@ -599,6 +599,7 @@ function setCameraView(
     player.camera.setCamera("minecraft:free", { location, rotation });
   }
 
+  pendingCameraResets.delete(player.id);
   activeViews.set(player.id, {
     cameraKey: keyOfCamera(camera),
     location,
@@ -1033,6 +1034,9 @@ world.afterEvents.playerSpawn.subscribe((event) => {
   system.run(() => {
     if (activeViews.has(player.id)) {
       exitCamera(player, false);
+    } else {
+      // Clear any camera perspective left over from a previous session/respawn.
+      clearPlayerCamera(player, true);
     }
     restoreHotbar(player);
   });
@@ -1040,6 +1044,7 @@ world.afterEvents.playerSpawn.subscribe((event) => {
 
 world.afterEvents.playerLeave.subscribe((event) => {
   activeViews.delete(event.playerId);
+  pendingCameraResets.delete(event.playerId);
   // ホットバーの退避記録は残す（次回参加時に復元）
 });
 
@@ -1097,6 +1102,21 @@ system.runInterval(() => {
         // ignore
       }
     }
+  }
+
+  // Watchdog: keep retrying player.camera.clear() briefly after exiting a view
+  // in case the client missed or rejected the first reset.
+  for (const [playerId, expireTick] of [...pendingCameraResets]) {
+    if (activeViews.has(playerId)) {
+      pendingCameraResets.delete(playerId);
+      continue;
+    }
+    const player = world.getAllPlayers().find((p) => p.id === playerId);
+    if (!player || system.currentTick > expireTick) {
+      pendingCameraResets.delete(playerId);
+      continue;
+    }
+    clearPlayerCamera(player);
   }
 }, 2);
 
