@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.2.0
+
+Camera capacity and list navigation update (test build, not published yet).
+
+- Increased the maximum number of registered cameras from 32 to 64 per world
+- Added pagination to the monitor camera list: 8 cameras per page with Previous page / Next page buttons
+- Added page indicator (current page, total pages, total cameras)
+- Added unit tests for page count and page clamping
+- Localized the new pagination UI in Japanese and English
+
 ## v1.1.0
 
 Language support update.

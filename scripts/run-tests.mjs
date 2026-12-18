@@ -11,7 +11,7 @@ const packOut = join(outDir, "pack.test.mjs");
 mkdirSync(outDir, { recursive: true });
 
 await build({
-  entryPoints: [join(root, "test", "i18n.test.ts")],
+  entryPoints: [join(root, "test", "all.test.ts")],
   outfile: packOut,
   bundle: true,
   format: "esm",

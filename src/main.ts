@@ -19,6 +19,7 @@ import type {
 } from "@minecraft/server";
 import { langOfPlayer, t } from "./i18n";
 import type { Lang } from "./i18n";
+import { clampPage, getPageCount } from "./paging";
 
 const CAMERA_BLACK = "security_camera:camera_black";
 const CAMERA_WHITE = "security_camera:camera_white";
@@ -37,7 +38,8 @@ const REMOTE_ITEMS = new Set([
   REMOTE_MENU,
 ]);
 const STORAGE_KEY = "security_camera:cameras";
-const MAX_CAMERAS = 32;
+const MAX_CAMERAS = 64;
+const CAMERA_LIST_PAGE_SIZE = 8;
 const VIEW_TIMEOUT_TICKS = 20 * 60;
 const NIGHT_VISION_DURATION_TICKS = 20 * 60;
 const NIGHT_VISION_REFRESH_TICKS = 20 * 10;
@@ -686,41 +688,72 @@ function switchCamera(player: Player, offset: number): void {
   enterCamera(player, next);
 }
 
-function showCameraList(player: Player): void {
+function showCameraList(player: Player, page = 0): void {
   const lang = langOfPlayer(player);
-  const list = camerasInDimension(
-    normalizeDimension(player.dimension.id)
-  ).slice(0, 20);
+  const allCameras = camerasInDimension(normalizeDimension(player.dimension.id));
+  const total = allCameras.length;
+  const pageCount = getPageCount(total, CAMERA_LIST_PAGE_SIZE);
+  const safePage = clampPage(page, pageCount);
+  const startIndex = safePage * CAMERA_LIST_PAGE_SIZE;
+  const camerasOnPage = allCameras.slice(startIndex, startIndex + CAMERA_LIST_PAGE_SIZE);
+
+  type ListAction =
+    | { kind: "camera"; camera: CameraInfo }
+    | { kind: "prev" }
+    | { kind: "next" }
+    | { kind: "force" }
+    | { kind: "close" };
+  const actions: ListAction[] = [];
 
   const form = new ActionFormData()
     .title(t(lang, "monitor_title"))
     .body(
-      list.length > 0
-        ? t(lang, "monitor_body_select")
+      total > 0
+        ? `${t(lang, "monitor_body_select")}\n` +
+            t(lang, "list_page_info", {
+              page: safePage + 1,
+              pages: pageCount,
+              total,
+            })
         : t(lang, "monitor_body_empty")
     );
 
-  for (const camera of list) {
+  for (const camera of camerasOnPage) {
     form.button(cameraLabel(camera, lang));
+    actions.push({ kind: "camera", camera });
   }
 
-  if (list.length === 0) {
+  if (total === 0) {
     form.button(t(lang, "close"));
+    actions.push({ kind: "close" });
+  } else {
+    if (safePage > 0) {
+      form.button(t(lang, "list_prev_page"));
+      actions.push({ kind: "prev" });
+    }
+    if (safePage < pageCount - 1) {
+      form.button(t(lang, "list_next_page"));
+      actions.push({ kind: "next" });
+    }
   }
 
-  const forceIndex = list.length === 0 ? 1 : list.length;
   form.button(t(lang, "force_exit_button"));
+  actions.push({ kind: "force" });
 
   form.show(player).then((response) => {
     if (response.canceled || response.selection === undefined) return;
+    const action = actions[response.selection];
+    if (!action) return;
 
-    if (response.selection === forceIndex) {
+    if (action.kind === "camera") {
+      enterCamera(player, action.camera);
+    } else if (action.kind === "prev") {
+      system.run(() => showCameraList(player, safePage - 1));
+    } else if (action.kind === "next") {
+      system.run(() => showCameraList(player, safePage + 1));
+    } else if (action.kind === "force") {
       forceExitCamera(player);
-      return;
     }
-
-    const camera = list[response.selection];
-    if (camera) enterCamera(player, camera);
   }).catch((error) => {
     console.warn(`[SecurityCamera] camera list form error: ${error}`);
   });
