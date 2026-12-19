@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.1
+
+Camera wall clipping fix.
+
+- Fixed the camera view showing through a wall when a camera block is placed with its lens against a block
+- Camera blocks now render with a non-opaque culling material (`alpha_test_single_sided`) while remaining visually opaque, so adjacent block faces are no longer culled from inside the camera block
+
 ## v1.2.0
 
 Camera capacity and list navigation update.
