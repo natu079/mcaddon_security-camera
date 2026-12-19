@@ -20,6 +20,7 @@ import type {
 import { langOfPlayer, t } from "./i18n";
 import type { Lang } from "./i18n";
 import { clampPage, getPageCount } from "./paging";
+import { cameraViewLocation } from "./view";
 
 const CAMERA_BLACK = "security_camera:camera_black";
 const CAMERA_WHITE = "security_camera:camera_white";
@@ -609,11 +610,12 @@ function setCameraView(
   camera: CameraInfo,
   existing?: ActiveView
 ): void {
-  const location: Vector3 = {
-    x: camera.x + 0.5,
-    y: camera.y + 0.55,
-    z: camera.z + 0.5,
-  };
+  const location: Vector3 = cameraViewLocation(
+    camera.x,
+    camera.y,
+    camera.z,
+    camera.facing
+  );
   const rotation = rotationOfFacing(camera.facing);
 
   // カメラ設定前にナイトビジョンを反映する
