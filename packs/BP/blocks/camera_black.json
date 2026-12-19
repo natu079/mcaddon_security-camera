@@ -22,11 +22,11 @@
       "minecraft:material_instances": {
         "*": {
           "texture": "security_camera_black_body",
-          "render_method": "opaque"
+          "render_method": "alpha_test_single_sided"
         },
         "north": {
           "texture": "security_camera_black_lens",
-          "render_method": "opaque"
+          "render_method": "alpha_test_single_sided"
         }
       },
       "minecraft:destructible_by_mining": {
@@ -42,11 +42,11 @@
         "material_instances": {
           "*": {
             "texture": "security_camera_black_body",
-            "render_method": "opaque"
+            "render_method": "alpha_test_single_sided"
           },
           "south": {
             "texture": "security_camera_black_lens",
-            "render_method": "opaque"
+            "render_method": "alpha_test_single_sided"
           }
         }
       }
@@ -58,11 +58,11 @@
           "minecraft:material_instances": {
             "*": {
               "texture": "security_camera_black_body",
-              "render_method": "opaque"
+              "render_method": "alpha_test_single_sided"
             },
             "north": {
               "texture": "security_camera_black_lens",
-              "render_method": "opaque"
+              "render_method": "alpha_test_single_sided"
             }
           }
         }
@@ -73,11 +73,11 @@
           "minecraft:material_instances": {
             "*": {
               "texture": "security_camera_black_body",
-              "render_method": "opaque"
+              "render_method": "alpha_test_single_sided"
             },
             "south": {
               "texture": "security_camera_black_lens",
-              "render_method": "opaque"
+              "render_method": "alpha_test_single_sided"
             }
           }
         }
@@ -88,11 +88,11 @@
           "minecraft:material_instances": {
             "*": {
               "texture": "security_camera_black_body",
-              "render_method": "opaque"
+              "render_method": "alpha_test_single_sided"
             },
             "east": {
               "texture": "security_camera_black_lens",
-              "render_method": "opaque"
+              "render_method": "alpha_test_single_sided"
             }
           }
         }
@@ -103,11 +103,11 @@
           "minecraft:material_instances": {
             "*": {
               "texture": "security_camera_black_body",
-              "render_method": "opaque"
+              "render_method": "alpha_test_single_sided"
             },
             "west": {
               "texture": "security_camera_black_lens",
-              "render_method": "opaque"
+              "render_method": "alpha_test_single_sided"
             }
           }
         }
@@ -118,11 +118,11 @@
           "minecraft:material_instances": {
             "*": {
               "texture": "security_camera_black_body",
-              "render_method": "opaque"
+              "render_method": "alpha_test_single_sided"
             },
             "up": {
               "texture": "security_camera_black_lens",
-              "render_method": "opaque"
+              "render_method": "alpha_test_single_sided"
             }
           }
         }
@@ -133,11 +133,11 @@
           "minecraft:material_instances": {
             "*": {
               "texture": "security_camera_black_body",
-              "render_method": "opaque"
+              "render_method": "alpha_test_single_sided"
             },
             "down": {
               "texture": "security_camera_black_lens",
-              "render_method": "opaque"
+              "render_method": "alpha_test_single_sided"
             }
           }
         }
