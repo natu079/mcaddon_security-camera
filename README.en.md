@@ -39,6 +39,9 @@ Item and block names use the resource pack language files (`ja_JP.lang` / `en_US
 - Up to 64 cameras are saved per world (up from the previous 20-camera monitor-list limit)
 - The camera list is paginated (8 cameras per page) with Previous page / Next page buttons
 - Exiting a camera view briefly retries resetting the player camera automatically to prevent rare stuck camera perspectives (force exit from the remote remains available)
+- v1.2.1: Fixed seeing through a wall when a camera is placed with its lens against a block
+- v1.2.1: Moved the camera viewpoint toward the lens face and centered it, so a camera embedded flush in a wall no longer looks like peering through a 1x1 hole
+- Optional night-game integration: while scoreboard `nt_phase` is `1`, the 60-second auto-exit is paused and the number of watching players is published to `sc_viewing` (normal use still exits after 60 seconds)
 
 ## Items
 

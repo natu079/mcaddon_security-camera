@@ -7,6 +7,7 @@ Camera wall clipping fix.
 - Fixed the camera view showing through a wall when a camera block is placed with its lens against a block
 - Camera blocks now render with a non-opaque culling material (`alpha_test_single_sided`) while remaining visually opaque, so adjacent block faces are no longer culled from inside the camera block
 - Moved the camera viewpoint from the block center to just behind the lens face and centered it vertically/horizontally, so a camera embedded flush in a wall no longer looks like peering through a recessed 1x1 hole
+- Optional night-game scoreboard integration: while `nt_phase` is `1` keep the camera view open instead of timing out at 60 seconds, and publish the active viewer count to `sc_viewing`
 
 ## v1.2.0
 
