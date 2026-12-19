@@ -93,6 +93,38 @@ const pendingCameraResets = new Map<string, number>();
 const useCooldown = new Map<string, number>();
 const hotbarSnapshots = new Map<string, HotbarSnapshot>();
 
+function readSharedScore(name: string, fallback = 0): number {
+  try {
+    const objective = world.scoreboard.getObjective(name);
+    if (!objective) return fallback;
+    const value = objective.getScore("global");
+    return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** While a night-timer night is playing, keep camera views open instead of timing out at 60 seconds. */
+function isNightShiftPlaying(): boolean {
+  try {
+    const objective = world.scoreboard.getObjective("nt_phase");
+    if (!objective) return false;
+    return readSharedScore("nt_phase", 0) === 1;
+  } catch {
+    return false;
+  }
+}
+
+/** Publish the number of players currently viewing a camera for the power-grid add-on. */
+function syncViewingScore(): void {
+  try {
+    const objective = world.scoreboard.getObjective("sc_viewing");
+    if (objective) objective.setScore("global", activeViews.size);
+  } catch {
+    // ignore
+  }
+}
+
 function restoreCameraInput(player: Player): void {
   try {
     player.inputPermissions.setPermissionCategory(
@@ -533,6 +565,7 @@ function restoreHotbar(player: Player): void {
 
 function forceExitCamera(player: Player): void {
   activeViews.delete(player.id);
+  syncViewingScore();
   clearPlayerCamera(player, true);
 
   clearNightVision(player);
@@ -553,6 +586,7 @@ function forceExitCamera(player: Player): void {
 function exitCamera(player: Player, notify = true): void {
   const view = activeViews.get(player.id);
   activeViews.delete(player.id);
+  syncViewingScore();
   clearPlayerCamera(player, true);
 
   if (view?.nightVision) clearNightVision(player);
@@ -607,6 +641,7 @@ function setCameraView(
     startedTick: existing?.startedTick ?? system.currentTick,
     nightVision: camera.nightVision,
   });
+  syncViewingScore();
 
   const lang = langOfPlayer(player);
   const controlHint = hotbarSnapshots.has(player.id)
@@ -984,6 +1019,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   system.run(() => {
     loadHotbarSnapshots();
     loadCameras();
+    syncViewingScore();
 
     for (const camera of cameras.values()) {
       try {
@@ -1044,6 +1080,7 @@ world.afterEvents.playerSpawn.subscribe((event) => {
 
 world.afterEvents.playerLeave.subscribe((event) => {
   activeViews.delete(event.playerId);
+  syncViewingScore();
   pendingCameraResets.delete(event.playerId);
   // ホットバーの退避記録は残す（次回参加時に復元）
 });
@@ -1054,6 +1091,7 @@ system.runInterval(() => {
 
     if (!player) {
       activeViews.delete(playerId);
+      syncViewingScore();
       continue;
     }
 
@@ -1070,7 +1108,10 @@ system.runInterval(() => {
       continue;
     }
 
-    if (system.currentTick - view.startedTick > VIEW_TIMEOUT_TICKS) {
+    if (
+      !isNightShiftPlaying() &&
+      system.currentTick - view.startedTick > VIEW_TIMEOUT_TICKS
+    ) {
       exitCamera(player);
       continue;
     }
