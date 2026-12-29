@@ -171,6 +171,10 @@ def draw_thumbnail(icon: Image.Image) -> Image.Image:
 
     footer = pixel_text("MINECRAFT BEDROCK ADDON", 8, 2, dim)
     image.alpha_composite(footer, (338, 268))
+    image.alpha_composite(
+        pixel_text("NATUNOA Studio / natu079", 7, 2, (206, 186, 136, 255)),
+        (338, 294),
+    )
 
     return image
 
